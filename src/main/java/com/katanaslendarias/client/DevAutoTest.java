@@ -92,7 +92,7 @@ public final class DevAutoTest {
             }
         });
         int t = 30;
-        String[] katanas = {"aurum_katana", "crimson_katana", "storm_katana", "void_katana"};
+        String[] katanas = {"purple_katana", "atomic_katana"};
         for (String k : katanas) {
             final int base = t;
             at(base, () -> {
@@ -101,7 +101,7 @@ public final class DevAutoTest {
                 dummies();
                 camera(CameraType.THIRD_PERSON_BACK);
             });
-            int[][] plan = {{15, 0}, {45, 1}, {85, 2}};
+            int[][] plan = {{15, 1}, {45, 2}};
             for (int[] st : plan) {
                 final int slot = st[1];
                 at(base + st[0], () -> {
@@ -109,10 +109,17 @@ public final class DevAutoTest {
                     MinecraftServer server = mc.getSingleplayerServer();
                     server.execute(() -> com.katanaslendarias.combat.KLPowers.use(server.getPlayerList().getPlayer(mc.player.getUUID()), slot));
                 });
-                at(base + st[0] + 7, () -> shot(k + "_power" + slot + "_a"));
-                at(base + st[0] + 18, () -> shot(k + "_power" + slot + "_b"));
+                at(base + st[0] + 12, () -> shot(k + "_power" + slot));
             }
-            t = base + 120;
+            at(base + 80, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                MinecraftServer server = mc.getSingleplayerServer();
+                server.execute(() -> com.katanaslendarias.combat.KLUltimates.tryUltimate(server.getPlayerList().getPlayer(mc.player.getUUID())));
+            });
+            for (int sh : new int[]{40, 160, 290, 302, 330, 382, 392, 420}) {
+                at(base + 80 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
+            }
+            t = base + 80 + 500;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

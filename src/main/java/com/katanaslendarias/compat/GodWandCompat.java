@@ -34,12 +34,15 @@ public final class GodWandCompat {
             case "sword_rain" -> GodWandSkill.SWORD_RAIN;
             case "supernova" -> GodWandSkill.SUPERNOVA;
             case "fuga" -> GodWandSkill.FUGA;
+            case "purple" -> GodWandSkill.PURPLE;
+            case "atomic" -> GodWandSkill.ATOMIC;
             default -> null;
         };
         if (s == null || !GodWandApi.isSkillEnabled(s)) {
             return false;
         }
         Vec3 target = s == GodWandSkill.SUPERNOVA ? aim(p, 40) : aim(p, 60);
-        return GodWandApi.castAsEntity(p, s, target, CastOptions.defaults());
+        CastOptions opts = s == GodWandSkill.PURPLE ? CastOptions.defaults().withSubAction(CastOptions.PURPLE_NUKE) : CastOptions.defaults();
+        return GodWandApi.castAsEntity(p, s, target, opts);
     }
 }

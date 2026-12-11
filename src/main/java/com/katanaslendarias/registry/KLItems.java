@@ -26,6 +26,10 @@ public final class KLItems {
     public static final DeferredItem<KatanaItem> STORM_KATANA = katana("storm_katana", Theme.STORM, 7, -1.8F);
     /** Eclipse: void blade. */
     public static final DeferredItem<KatanaItem> VOID_KATANA = katana("void_katana", Theme.VOID, 9, -2.3F);
+    /** Hollow Purple: blue pulls, red pushes, together they erase. */
+    public static final DeferredItem<KatanaItem> PURPLE_KATANA = katana("purple_katana", Theme.PURPLE, 9, -2.1F);
+    /** I am Atomic. */
+    public static final DeferredItem<KatanaItem> ATOMIC_KATANA = katana("atomic_katana", Theme.ATOMIC, 10, -2.4F);
 
     /** Model holder for the colossal golden swords of the Golden Gate (not obtainable). */
     public static final DeferredItem<Item> COLOSSAL_BLADE = ITEMS.registerSimpleItem("colossal_blade", new Item.Properties().stacksTo(1));
@@ -38,6 +42,8 @@ public final class KLItems {
             out.accept(CRIMSON_KATANA.get());
             out.accept(STORM_KATANA.get());
             out.accept(VOID_KATANA.get());
+            out.accept(PURPLE_KATANA.get());
+            out.accept(ATOMIC_KATANA.get());
         })
         .build());
 

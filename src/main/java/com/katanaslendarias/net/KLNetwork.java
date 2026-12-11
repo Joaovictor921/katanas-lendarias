@@ -34,7 +34,7 @@ public final class KLNetwork {
     }
 
     public static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme theme, int life) {
-        fx(level, kind, pos, vec, a, b, theme.ordinal(), life);
+        fx(level, kind, pos, vec, a, b, theme.palette(), life);
     }
 
     /** palette: 0-3 katana themes, 4 white, 5 black, 6 fire, 7 night sky */

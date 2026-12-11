@@ -73,7 +73,7 @@ public class FallingBladeEntity extends Entity {
         Vec3 next = pos.add(vel);
 
         if (this.level().isClientSide) {
-            com.katanaslendarias.client.fx.FxClient.bladeTrail(pos.subtract(vel.scale(2.5)), pos, this.getScale(), this.getTheme().ordinal());
+            com.katanaslendarias.client.fx.FxClient.bladeTrail(pos.subtract(vel.scale(2.5)), pos, this.getScale(), this.getTheme().palette());
             this.setPos(next);
             return;
         }

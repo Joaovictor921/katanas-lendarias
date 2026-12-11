@@ -57,6 +57,10 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SWORD_RAIN;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SUPERNOVA;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_FUGA;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_PURPLE;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_ATOMIC;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_PURPLE;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_ATOMIC;
 
     private KLAnimations() {
     }
@@ -286,6 +290,28 @@ public final class KLAnimations {
             List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "supernova"))));
         GW_FUGA = ult(builder, "biped/skill/gw_fuga", root, 9.9F, 10.2F, 15.0F, 15.3F, false,
             List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "fuga"))));
+        GW_PURPLE = ult(builder, "biped/skill/gw_purple", root, 14.9F, 15.2F, 20.2F, 20.6F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "purple"))));
+        GW_ATOMIC = ult(builder, "biped/skill/gw_atomic", root, 18.9F, 19.2F, 23.6F, 24.0F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "atomic"))));
+
+        List<AnimationEvent<?, ?>> up = new ArrayList<>();
+        up.add(at(0.5F, KLUltimates::purpleBlue));
+        for (float t = 1.0F; t < 14.0F; t += 0.5F) {
+            up.add(at(t, KLUltimates::purplePull));
+        }
+        up.add(at(7.5F, KLUltimates::purpleRed));
+        up.add(at(14.0F, KLUltimates::purpleMerge));
+        up.add(at(15.0F, KLUltimates::purpleFire));
+        ULT_PURPLE = ult(builder, "biped/skill/ult_purple", root, 14.9F, 15.2F, 20.2F, 20.6F, false, up);
+
+        List<AnimationEvent<?, ?>> ua2 = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            final int stage = i;
+            ua2.add(at(0.4F + i * 1.9F, p -> KLUltimates.atomicCharge(p, stage)));
+        }
+        ua2.add(at(19.1F, KLUltimates::atomicDetonate));
+        ULT_ATOMIC = ult(builder, "biped/skill/ult_atomic", root, 18.9F, 19.2F, 23.6F, 24.0F, false, ua2);
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,

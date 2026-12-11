@@ -19,7 +19,7 @@ public final class KLParticles {
 
     public static final DeferredHolder<ParticleType<?>, HitParticleType> HIT = PARTICLES.register("katana_hit",
         () -> new HitParticleType(true, HitParticleType.CENTER_OF_TARGET, (target, attacker) -> new Vector3d(
-            attacker instanceof LivingEntity living ? KLEffects.theme(living).ordinal() : 0,
+            attacker instanceof LivingEntity living ? KLEffects.theme(living).palette() : 0,
             attacker.getYRot(),
             0.0)));
 

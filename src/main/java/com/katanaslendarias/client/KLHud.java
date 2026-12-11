@@ -31,7 +31,7 @@ public final class KLHud {
     public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
     public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
     public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
-    private static final String[] THEMES = {"aurum", "crimson", "storm", "void"};
+    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic"};
 
     private static float charge;
     private static final long[] END = new long[3];

@@ -11,7 +11,9 @@ public enum Theme {
     AURUM(new Vector3f(1.0F, 0.78F, 0.18F), new Vector3f(1.0F, 0.97F, 0.70F)),
     CRIMSON(new Vector3f(0.90F, 0.04F, 0.10F), new Vector3f(0.25F, 0.0F, 0.02F)),
     STORM(new Vector3f(0.30F, 0.82F, 1.0F), new Vector3f(0.92F, 0.97F, 1.0F)),
-    VOID(new Vector3f(0.58F, 0.12F, 0.95F), new Vector3f(0.08F, 0.0F, 0.18F));
+    VOID(new Vector3f(0.58F, 0.12F, 0.95F), new Vector3f(0.08F, 0.0F, 0.18F)),
+    PURPLE(new Vector3f(0.82F, 0.25F, 0.95F), new Vector3f(0.35F, 0.12F, 0.95F)),
+    ATOMIC(new Vector3f(0.55F, 1.0F, 0.75F), new Vector3f(0.95F, 1.0F, 0.95F));
 
     public final Vector3f primary;
     public final Vector3f secondary;
@@ -39,7 +41,14 @@ public enum Theme {
             case CRIMSON -> KLItems.CRIMSON_KATANA.get();
             case STORM -> KLItems.STORM_KATANA.get();
             case VOID -> KLItems.VOID_KATANA.get();
+            case PURPLE -> KLItems.PURPLE_KATANA.get();
+            case ATOMIC -> KLItems.ATOMIC_KATANA.get();
         };
+    }
+
+    /** index into the client effect palette (0-3 first katanas, 4-7 special colours, 8+ newer katanas) */
+    public int palette() {
+        return this.ordinal() < 4 ? this.ordinal() : this.ordinal() + 4;
     }
 
     public static Theme byId(int id) {

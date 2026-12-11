@@ -143,6 +143,8 @@ public final class KLPowers {
                     case CRIMSON -> bloodCrescent(p, level);
                     case STORM -> lightning(p, level);
                     case VOID -> rift(p, level);
+                    case PURPLE -> blueOrb(p, level);
+                    case ATOMIC -> atomShot(p, level);
                 }
             }
             default -> {
@@ -151,6 +153,8 @@ public final class KLPowers {
                     case CRIMSON -> bloodlust(p, level);
                     case STORM -> thunderStep(p, level);
                     case VOID -> voidPulse(p, level);
+                    case PURPLE -> redBlast(p, level);
+                    case ATOMIC -> overload(p, level);
                 }
             }
         }
@@ -294,6 +298,80 @@ public final class KLPowers {
                     e.hurtMarked = true;
                 }
                 KLEffects.damageArea(p, c, 2.5, 0.35F);
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ Purpura (Hollow Purple)
+
+    /** B: Blue - an orb of attraction at your aim drags everything into it */
+    private static void blueOrb(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 c = aim(p, 16).add(0, 0.8, 0);
+        fx(level, SUN, c, Vec3.ZERO, 0.9F, 0, Theme.STORM, 60);
+        fx(level, RING, c, p.getEyePosition().subtract(c), 4.0F, 0, Theme.STORM, 14);
+        sound(level, c, SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.8F);
+        for (int i = 0; i < 6; i++) {
+            later(level, 4 + i * 9, () -> {
+                for (LivingEntity e : KLEffects.enemiesAround(p, c, 9)) {
+                    Vec3 pull = c.subtract(e.position()).normalize().scale(0.75);
+                    e.setDeltaMovement(pull.x, 0.2, pull.z);
+                    e.hurtMarked = true;
+                }
+                KLEffects.damageArea(p, c, 2.2, 0.3F);
+            });
+        }
+    }
+
+    /** N: Red - a burst of repulsion fired straight ahead */
+    private static void redBlast(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        Vec3 from = p.getEyePosition();
+        Vec3 to = aim(p, 24);
+        later(level, 5, () -> {
+            fx(level, SUN, from, to, 0.9F, 0.4F, Theme.CRIMSON, 12);
+            fx(level, STREAK, from, to, 0.25F, 0, Theme.CRIMSON, 10);
+        });
+        later(level, 10, () -> {
+            fx(level, DOME, to, UP, 4.0F, 0, Theme.CRIMSON, 14);
+            fx(level, RING, to, UP, 6.0F, 0, Theme.CRIMSON, 12);
+            for (LivingEntity e : KLEffects.damageArea(p, to, 4.5, 1.4F)) {
+                Vec3 push = e.position().subtract(to).normalize().scale(1.8);
+                e.setDeltaMovement(push.x, 0.6, push.z);
+                e.hurtMarked = true;
+            }
+            sound(level, to, SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 1.3F);
+        });
+    }
+
+    // ------------------------------------------------------------------ Atomica
+
+    /** B: a miniature atomic flash where you aim */
+    private static void atomShot(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 at = aim(p, 28);
+        fx(level, STREAK, p.getEyePosition(), at, 0.12F, 0, Theme.ATOMIC, 8);
+        later(level, 6, () -> {
+            fx(level, DOME, at, UP, 5.0F, 0, Theme.ATOMIC, 16);
+            fx(level, PILLAR, at, UP, 12.0F, 1.0F, Theme.ATOMIC, 14);
+            fx(level, SPARKS, at, UP, 30, 0.8F, Theme.ATOMIC, 16);
+            KLEffects.damageArea(p, at, 4.5, 1.5F);
+            sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.1F);
+        });
+    }
+
+    /** N: overload - radiation pulses out from you three times */
+    private static void overload(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        fx(level, AURA, p.position(), UP, 1.3F, 0, Theme.ATOMIC, 40);
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            later(level, 4 + i * 10, () -> {
+                fx(level, RING, p.position().add(0, 0.1, 0), UP, 5.0F + k * 2, 0, Theme.ATOMIC, 12);
+                for (LivingEntity e : KLEffects.damageArea(p, p.position(), 5 + k * 2, 0.6F)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
+                }
+                sound(level, p.position(), SoundEvents.BEACON_AMBIENT, 1.5F, 1.8F);
             });
         }
     }

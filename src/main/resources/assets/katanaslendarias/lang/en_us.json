@@ -34,5 +34,13 @@
   "item.katanaslendarias.void_katana.ult": "Stellar Collapse",
   "key.katanaslendarias.dash": "Katana Dash",
   "key.katanaslendarias.power_a": "Katana Power 1",
-  "key.katanaslendarias.power_b": "Katana Power 2"
+  "key.katanaslendarias.power_b": "Katana Power 2",
+  "item.katanaslendarias.purple_katana": "Hollow Purple Katana",
+  "item.katanaslendarias.purple_katana.lore": "Blue pulls, red pushes. Together, they erase.",
+  "item.katanaslendarias.purple_katana.skill": "Void Eclipse",
+  "item.katanaslendarias.purple_katana.ult": "Hollow Purple",
+  "item.katanaslendarias.atomic_katana": "Atomic Katana",
+  "item.katanaslendarias.atomic_katana.lore": "A blade that hums with the heart of a star.",
+  "item.katanaslendarias.atomic_katana.skill": "Thousand Storm Cuts",
+  "item.katanaslendarias.atomic_katana.ult": "I am Atomic"
 }

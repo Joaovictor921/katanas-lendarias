@@ -111,25 +111,16 @@ public final class KLUltimates {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F, 0.6F);
             return;
         }
-        AnimationManager.AnimationAccessor<?> anim = gw && katana.theme() != Theme.STORM ? switch (katana.theme()) {
-            case AURUM -> KLAnimations.GW_SWORD_RAIN;
-            case VOID -> KLAnimations.GW_SUPERNOVA;
-            default -> KLAnimations.GW_FUGA;
-        } : switch (katana.theme()) {
-            case AURUM -> KLAnimations.ULT_AURUM;
-            case CRIMSON -> KLAnimations.ULT_CRIMSON;
-            case STORM -> KLAnimations.ULT_STORM;
-            case VOID -> KLAnimations.ULT_VOID;
-        };
-        int ticks = gw && katana.theme() != Theme.STORM ? switch (katana.theme()) {
-            case AURUM -> 540;
-            case VOID -> 422;
-            default -> 308;
-        } : switch (katana.theme()) {
-            case AURUM -> 540;
-            case CRIMSON, VOID -> 186;
-            case STORM -> 164;
-        };
+        AnimationManager.AnimationAccessor<?> anim;
+        int ticks;
+        switch (katana.theme()) {
+            case AURUM -> { anim = gw ? KLAnimations.GW_SWORD_RAIN : KLAnimations.ULT_AURUM; ticks = 540; }
+            case CRIMSON -> { anim = gw ? KLAnimations.GW_FUGA : KLAnimations.ULT_CRIMSON; ticks = gw ? 308 : 186; }
+            case VOID -> { anim = gw ? KLAnimations.GW_SUPERNOVA : KLAnimations.ULT_VOID; ticks = gw ? 422 : 186; }
+            case PURPLE -> { anim = gw ? KLAnimations.GW_PURPLE : KLAnimations.ULT_PURPLE; ticks = 414; }
+            case ATOMIC -> { anim = gw ? KLAnimations.GW_ATOMIC : KLAnimations.ULT_ATOMIC; ticks = 482; }
+            default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
+        }
         sp.getPersistentData().putLong(UNTIL, sp.level().getGameTime() + ticks);
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
         setCharge(sp, 0);
@@ -838,5 +829,133 @@ public final class KLUltimates {
         blast(e, c, 14, 4.0F, 1.8);
         play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.4F);
         play(level, c, SoundEvents.END_PORTAL_SPAWN, 2.0F, 1.2F);
+    }
+
+    // ================================================================== PURPLE (own version, used without God Wand)
+    private static Vec3 side(LivingEntity e, double s, double up) {
+        Vec3 f = KLEffects.forward(e);
+        return e.position().add(-f.z * s, up, f.x * s).add(f.scale(1.2));
+    }
+
+    public static void purpleBlue(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = side(e, -1.6, 1.6);
+        fx(level, TINT, e.position(), UP, 0.25F, 0, NIGHT, 300);
+        fx(level, SUN, c, Vec3.ZERO, 0.8F, 0, Theme.STORM, 280);
+        fx(level, RING, c, UP, 6.0F, 0, Theme.STORM, 20);
+        play(level, c, SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.6F);
+    }
+
+    public static void purpleRed(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = side(e, 1.6, 1.6);
+        fx(level, SUN, c, Vec3.ZERO, 0.8F, 0, Theme.CRIMSON, 140);
+        fx(level, RING, c, UP, 6.0F, 0, Theme.CRIMSON, 20);
+        play(level, c, SoundEvents.BLAZE_AMBIENT, 2.0F, 0.6F);
+    }
+
+    public static void purplePull(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        if (server(e) == null) {
+            return;
+        }
+        Vec3 c = side(e, -1.6, 1.6);
+        for (LivingEntity t : enemies(e, c, 14)) {
+            Vec3 pull = c.subtract(t.position()).normalize().scale(0.5);
+            t.setDeltaMovement(pull.x, 0.1, pull.z);
+            t.hurtMarked = true;
+        }
+    }
+
+    public static void purpleMerge(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = e.position().add(KLEffects.forward(e).scale(1.6)).add(0, 1.6, 0);
+        fx(level, SUN, c, Vec3.ZERO, 1.6F, 0, Theme.PURPLE, 26);
+        fx(level, FLASH, c, UP, 0.5F, 0, Theme.PURPLE, 0);
+        fx(level, SHAKE, c, UP, 1.5F, 0, Theme.PURPLE, 0);
+        play(level, c, SoundEvents.END_PORTAL_SPAWN, 1.5F, 1.4F);
+    }
+
+    public static void purpleFire(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 f = KLEffects.forward(e);
+        Vec3 a = e.position().add(f.scale(1.6)).add(0, 1.6, 0);
+        Vec3 b = a.add(f.scale(60));
+        fx(level, SUN, a, b, 3.0F, 0.5F, Theme.PURPLE, 26);
+        fx(level, STREAK, a, b, 2.4F, 0, Theme.PURPLE, 30);
+        fx(level, FLASH, a, UP, 0.9F, 0, Theme.PURPLE, 0);
+        fx(level, SHAKE, a, UP, 3.5F, 0, Theme.PURPLE, 0);
+        float dmg = KLEffects.baseDamage(e) * 4.5F;
+        for (LivingEntity t : enemies(e, a.add(f.scale(30)), 32)) {
+            Vec3 p = t.position().add(0, t.getBbHeight() * 0.5, 0);
+            double d = Mth.clamp(p.subtract(a).dot(f), 0, 60);
+            if (p.distanceTo(a.add(f.scale(d))) < 5.0) {
+                KLEffects.hurt(e, t, dmg);
+                t.setDeltaMovement(f.x * 2.2, 0.6, f.z * 2.2);
+                t.hurtMarked = true;
+            }
+        }
+        Vec3 end = ground(level, b.x, b.z);
+        fx(level, DOME, end, UP, 16.0F, 0, Theme.PURPLE, 26);
+        fx(level, RING, end.add(0, 0.2, 0), UP, 22.0F, 0, Theme.PURPLE, 22);
+        play(level, a, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.6F);
+        play(level, end, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
+    }
+
+    // ================================================================== ATOMIC (own version, used without God Wand)
+    public static void atomicCharge(LivingEntityPatch<?> patch, int stage) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 core = e.position().add(0, 9, 0);
+        if (stage == 0) {
+            fx(level, TINT, e.position(), UP, 0.3F, 0, NIGHT, 380);
+            fx(level, AURA, e.position(), UP, 1.6F, 0, Theme.ATOMIC, 380);
+            fx(level, PILLAR, e.position(), UP, 9.0F, 0.7F, Theme.ATOMIC, 380);
+        }
+        fx(level, SUN, core, Vec3.ZERO, 1.0F + stage * 0.45F, 0, Theme.ATOMIC, 42);
+        fx(level, RING, core, UP, 6.0F + stage, 0, Theme.ATOMIC, 20);
+        fx(level, SHAKE, core, UP, 0.3F + stage * 0.12F, 0, Theme.ATOMIC, 0);
+        play(level, core, SoundEvents.BEACON_AMBIENT, 2.5F, 0.5F + stage * 0.12F);
+    }
+
+    public static void atomicDetonate(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 z = e.position();
+        fx(level, TINT, z, UP, 0.95F, 0, WHITE, 6);
+        fx(level, DOME, z, UP, 42.0F, 0, Theme.ATOMIC, 50);
+        fx(level, DOME, z, UP, 24.0F, 0, FIRE, 36);
+        fx(level, PILLAR, z, UP, 140.0F, 10.0F, Theme.ATOMIC, 70);
+        fx(level, RING, z.add(0, 0.3, 0), UP, 60.0F, 0, Theme.ATOMIC, 40);
+        fx(level, RING, z.add(0, 18, 0), UP, 26.0F, 0, FIRE, 30);
+        fx(level, SPARKS, z.add(0, 2, 0), UP, 160, 2.2F, Theme.ATOMIC, 30);
+        fx(level, SHAKE, z, UP, 5.0F, 0, Theme.ATOMIC, 0);
+        fx(level, TINT, z, UP, 0.4F, 0, FIRE, 80);
+        blast(e, z, 26, 5.0F, 2.2);
+        play(level, z, SoundEvents.GENERIC_EXPLODE.value(), 6.0F, 0.3F);
+        play(level, z, SoundEvents.DRAGON_FIREBALL_EXPLODE, 6.0F, 0.4F);
+        play(level, z, SoundEvents.TRIDENT_THUNDER.value(), 6.0F, 0.5F);
     }
 }
