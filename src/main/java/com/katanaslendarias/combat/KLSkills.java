@@ -81,6 +81,9 @@ public final class KLSkills {
             {com.katanaslendarias.item.Theme.WIND, "tornado_cut", 1.5F},
             {com.katanaslendarias.item.Theme.TIDE, "tidal_slash", 1.7F},
             {com.katanaslendarias.item.Theme.TITAN, "titan_meteor", 2.5F},
+            {com.katanaslendarias.item.Theme.SHADOW, "shadow_step", 2.2F},
+            {com.katanaslendarias.item.Theme.NATURE, "thorn_burst", 1.8F},
+            {com.katanaslendarias.item.Theme.DRAGON, "dragon_claw", 2.6F},
         };
         for (Object[] d : list) {
             com.katanaslendarias.item.Theme t = (com.katanaslendarias.item.Theme) d[0];

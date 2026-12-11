@@ -77,6 +77,7 @@ public final class KLInnate {
                     x.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 1));
                     x.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
                 }
+                KLTerrain.crater(level, p.add(f.scale(3)), 3.5, Theme.ATOMIC);
                 sound(level, p, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.4F);
             }
             case FROST -> {
@@ -141,6 +142,7 @@ public final class KLInnate {
                         Vec3 at = p.add(f.scale(k * 2.2));
                         fx(level, PILLAR, at.add(0, -1, 0), UP, 5.0F, 1.2F, Theme.TERRA, 16);
                         fx(level, SHAKE, at, UP, 0.6F, 0, Theme.TERRA, 0);
+                        KLTerrain.crater(level, at, 1.8, Theme.TERRA);
                         for (LivingEntity x : KLEffects.damageArea(e, at, 2.4, 0.9F)) {
                             x.setDeltaMovement(x.getDeltaMovement().x, 1.0, x.getDeltaMovement().z);
                             x.hurtMarked = true;
@@ -193,8 +195,48 @@ public final class KLInnate {
                     fx(level, DOME, at, UP, 7.0F, 0, Theme.TITAN, 18);
                     fx(level, SHAKE, at, UP, 2.5F, 0, Theme.TITAN, 0);
                     KLEffects.damageArea(e, at, 6.5, 2.4F);
+                    KLTerrain.crater(level, at, 4.5, Theme.TITAN);
                     sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2.5F, 0.5F);
                 });
+            }
+            case SHADOW -> {
+                LivingEntity tgt = KLEffects.enemiesAround(e, front, 8).stream()
+                    .min(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(e))).orElse(null);
+                if (tgt != null) {
+                    Vec3 dir = new Vec3(tgt.getX() - e.getX(), 0, tgt.getZ() - e.getZ()).normalize();
+                    Vec3 dest = tgt.position().add(dir.scale(1.4));
+                    e.teleportTo(dest.x, dest.y, dest.z);
+                    KLEffects.hurt(e, tgt, dmg(e, 2.2F));
+                    tgt.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
+                    fx(level, CUT_X, tgt.position().add(0, tgt.getBbHeight() * 0.55, 0), dir, 1.8F, 0, Theme.SHADOW, 12);
+                }
+                fx(level, STREAK, p.add(0, 1, 0), front, 0.5F, 0, Theme.SHADOW, 8);
+                sound(level, p, SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.5F);
+            }
+            case NATURE -> {
+                for (int k = 0; k < 10; k++) {
+                    double a = k * Math.PI / 5;
+                    Vec3 at = p.add(Math.cos(a) * 4, -1, Math.sin(a) * 4);
+                    fx(level, PILLAR, at, UP, 4.0F, 0.6F, Theme.NATURE, 20);
+                }
+                for (LivingEntity x : KLEffects.damageArea(e, p, 5.0, 1.0F)) {
+                    x.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+                    x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
+                }
+                sound(level, p, SoundEvents.SWEET_BERRY_BUSH_BREAK, 2.0F, 0.6F);
+            }
+            case DRAGON -> {
+                for (int k = 0; k < 3; k++) {
+                    final int kk = k;
+                    KLPowers.later(level, k * 3, () -> {
+                        fx(level, SLASH, front, f, 3.5F, (kk - 1) * 35.0F, Theme.DRAGON, 10);
+                        for (LivingEntity x : KLEffects.damageArea(e, front, 3.5, 0.9F)) {
+                            x.igniteForSeconds(6);
+                        }
+                    });
+                }
+                KLTerrain.crater(level, front, 2.0, Theme.DRAGON);
+                sound(level, p, SoundEvents.ENDER_DRAGON_GROWL, 1.0F, 1.5F);
             }
             default -> {
             }

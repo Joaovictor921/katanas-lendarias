@@ -34,6 +34,9 @@ public final class KLMovesets {
     public static final DeferredMoveset WIND = set("wind_katana", unique(Theme.WIND), 3, 3, 0, 1);
     public static final DeferredMoveset TIDE = set("tide_katana", unique(Theme.TIDE), 0, 4, 1, 2);
     public static final DeferredMoveset TITAN = set("titan_katana", unique(Theme.TITAN), 4, 2, 4, 2);
+    public static final DeferredMoveset SHADOW = set("shadow_katana", unique(Theme.SHADOW), 3, 1, 0, 3);
+    public static final DeferredMoveset NATURE = set("nature_katana", unique(Theme.NATURE), 2, 0, 2, 1);
+    public static final DeferredMoveset DRAGON = set("dragon_katana", unique(Theme.DRAGON), 4, 3, 2, 4, 1);
 
     private static Supplier<? extends Skill> unique(Theme t) {
         return () -> KLSkills.UNIQUE.get(t).get();

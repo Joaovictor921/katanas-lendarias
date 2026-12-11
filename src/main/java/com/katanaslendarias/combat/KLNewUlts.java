@@ -1,0 +1,642 @@
+package com.katanaslendarias.combat;
+
+import static com.katanaslendarias.net.FxPayload.*;
+
+import com.katanaslendarias.item.Theme;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/**
+ * One signature ultimate per katana that has no God Wand skill (and the own versions used without God Wand):
+ * Typhoon, Tsunami, Gravitational Collapse, Earth Drill, Block Dominion, Titan Cannon, Eternal Night,
+ * Wrath of the Forest and Dragon's Fury. Each has a start beat, a run of beats and a finale.
+ */
+public final class KLNewUlts {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final Map<UUID, List<Integer>> DEBRIS = new HashMap<>();
+
+    private KLNewUlts() {
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static void fx(ServerLevel l, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme t, int life) {
+        KLUltimates.fx(l, kind, pos, vec, a, b, t, life);
+    }
+
+    private static void fxp(ServerLevel l, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
+        KLUltimates.fx(l, kind, pos, vec, a, b, palette, life);
+    }
+
+    private static void sound(ServerLevel l, Vec3 at, SoundEvent s, float v, float p) {
+        KLUltimates.play(l, at, s, v, p);
+    }
+
+    private static float dmg(LivingEntity e, float mult) {
+        return KLEffects.baseDamage(e) * mult;
+    }
+
+    private static List<LivingEntity> around(LivingEntity e, Vec3 c, double r) {
+        return KLUltimates.enemies(e, c, r);
+    }
+
+    private static void push(LivingEntity x, Vec3 v) {
+        x.setDeltaMovement(v);
+        x.hurtMarked = true;
+    }
+
+    private static List<FallingBlockEntity> debrisNear(ServerLevel level, Vec3 c, double r) {
+        return level.getEntitiesOfClass(FallingBlockEntity.class, new AABB(c, c).inflate(r));
+    }
+
+    // ------------------------------------------------------------------ dispatch
+
+    public static void start(LivingEntityPatch<?> patch, Theme t) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = KLUltimates.server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = KLUltimates.focus(e);
+        switch (t) {
+            case WIND -> {
+                fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
+                fx(level, AURA, e.position(), UP, 1.4F, 0, t, 140);
+                sound(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3.0F, 0.4F);
+            }
+            case TIDE -> {
+                fx(level, TINT, e.position(), UP, 0.3F, 0, t, 170);
+                fx(level, RING, e.position().add(0, 0.2, 0), UP, 8.0F, 0, t, 24);
+                sound(level, e.position(), SoundEvents.CONDUIT_ACTIVATE, 3.0F, 0.6F);
+            }
+            case GRAVITY -> {
+                fxp(level, TINT, e.position(), UP, 0.45F, 0, KLUltimates.NIGHT, 170);
+                fx(level, BLACK_HOLE, c.add(0, 4, 0), Vec3.ZERO, 2.0F, 0, t, 130);
+                sound(level, c, SoundEvents.PORTAL_TRIGGER, 3.0F, 0.4F);
+            }
+            case TERRA -> {
+                fx(level, SHAKE, c, UP, 1.5F, 0, t, 0);
+                fx(level, RING, c.add(0, 0.2, 0), UP, 10.0F, 0, t, 30);
+                sound(level, c, SoundEvents.WARDEN_DIG, 3.0F, 0.5F);
+            }
+            case DOMINION -> {
+                List<Integer> ids = new ArrayList<>();
+                for (FallingBlockEntity fb : KLTerrain.rip(level, e.position(), 9, 18)) {
+                    ids.add(fb.getId());
+                }
+                DEBRIS.put(e.getUUID(), ids);
+                fx(level, SPIRAL, e.position(), UP, 6.0F, 0, t, 110);
+                sound(level, e.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 3.0F, 0.5F);
+            }
+            case TITAN -> {
+                List<Integer> ids = new ArrayList<>();
+                for (FallingBlockEntity fb : KLTerrain.rip(level, e.position(), 10, 14)) {
+                    ids.add(fb.getId());
+                }
+                DEBRIS.put(e.getUUID(), ids);
+                fx(level, SUN, e.position().add(0, 6, 0), Vec3.ZERO, 0.8F, 0, t, 20);
+                sound(level, e.position(), SoundEvents.RAVAGER_ROAR, 3.0F, 0.5F);
+            }
+            case SHADOW -> {
+                fxp(level, TINT, e.position(), UP, 0.75F, 0, KLUltimates.BLACK, 160);
+                e.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 160, 0, false, false));
+                sound(level, e.position(), SoundEvents.WARDEN_EMERGE, 3.0F, 1.2F);
+            }
+            case NATURE -> {
+                fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
+                for (int k = 0; k < 16; k++) {
+                    double a = k * Math.PI / 8;
+                    Vec3 at = KLUltimates.ground(level, c.x + Math.cos(a) * 12, c.z + Math.sin(a) * 12);
+                    fx(level, PILLAR, at.add(0, -1, 0), UP, 6.0F, 0.6F, t, 30);
+                }
+                sound(level, c, SoundEvents.ROOTED_DIRT_BREAK, 3.0F, 0.5F);
+            }
+            case DRAGON -> {
+                fxp(level, TINT, e.position(), UP, 0.35F, 0, KLUltimates.FIRE, 190);
+                fx(level, AURA, e.position(), UP, 1.6F, 0, t, 170);
+                sound(level, e.position(), SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.8F);
+            }
+            default -> {
+            }
+        }
+    }
+
+    public static void beat(LivingEntityPatch<?> patch, Theme t, int i) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = KLUltimates.server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = KLUltimates.focus(e);
+        switch (t) {
+            case WIND -> windBeat(level, e, c, i);
+            case TIDE -> tideBeat(level, e, c, i);
+            case GRAVITY -> gravityBeat(level, e, c, i);
+            case TERRA -> terraBeat(level, e, c, i);
+            case DOMINION -> dominionBeat(level, e, c, i);
+            case TITAN -> titanBeat(level, e, c, i);
+            case SHADOW -> shadowBeat(level, e, c, i);
+            case NATURE -> natureBeat(level, e, c, i);
+            case DRAGON -> dragonBeat(level, e, c, i);
+            default -> {
+            }
+        }
+    }
+
+    public static void finale(LivingEntityPatch<?> patch, Theme t) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = KLUltimates.server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = KLUltimates.focus(e);
+        switch (t) {
+            case WIND -> windEnd(level, e, c);
+            case TIDE -> tideEnd(level, e, c);
+            case GRAVITY -> gravityEnd(level, e, c);
+            case TERRA -> terraEnd(level, e, c);
+            case DOMINION -> dominionEnd(level, e, c);
+            case TITAN -> titanEnd(level, e, c);
+            case SHADOW -> shadowEnd(level, e, c);
+            case NATURE -> natureEnd(level, e, c);
+            case DRAGON -> dragonEnd(level, e, c);
+            default -> {
+            }
+        }
+    }
+
+    // ================================================================== Typhoon (wind)
+    private static void windBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        for (int h = 0; h < 4; h++) {
+            fx(level, SPIRAL, c.add(0, h * 4, 0), UP, 2.5F + h * 1.6F + i * 0.15F, 0, Theme.WIND, 12);
+        }
+        KLTerrain.rip(level, c, 9, 3);
+        for (FallingBlockEntity fb : debrisNear(level, c, 14)) {
+            Vec3 to = c.subtract(fb.position());
+            Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.8).add(to.normalize().scale(0.25));
+            fb.setNoGravity(true);
+            push2(fb, new Vec3(swirl.x, 0.35, swirl.z));
+        }
+        for (LivingEntity x : around(e, c, 14)) {
+            Vec3 to = c.subtract(x.position());
+            Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.7).add(to.normalize().scale(0.3));
+            push(x, new Vec3(swirl.x, 0.55, swirl.z));
+            KLEffects.hurt(e, x, dmg(e, 0.3F));
+        }
+        sound(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 2.0F, 0.5F + i * 0.06F);
+    }
+
+    private static void push2(Entity x, Vec3 v) {
+        x.setDeltaMovement(v);
+        x.hurtMarked = true;
+    }
+
+    private static void windEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        for (FallingBlockEntity fb : debrisNear(level, c, 24)) {
+            fb.setNoGravity(false);
+            push2(fb, new Vec3(fb.getX() - c.x, -1.5, fb.getZ() - c.z).normalize().scale(1.8));
+        }
+        fx(level, DOME, c, UP, 14.0F, 0, Theme.WIND, 26);
+        fx(level, RING, c.add(0, 0.3, 0), UP, 22.0F, 0, Theme.WIND, 24);
+        fx(level, SHAKE, c, UP, 3.0F, 0, Theme.WIND, 0);
+        KLTerrain.crater(level, c, 7, Theme.WIND);
+        for (LivingEntity x : around(e, c, 16)) {
+            KLEffects.hurt(e, x, dmg(e, 4.0F));
+            Vec3 out = x.position().subtract(c).normalize().scale(2.6);
+            push(x, new Vec3(out.x, -1.2, out.z));
+        }
+        sound(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 5.0F, 0.3F);
+        sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
+    }
+
+    // ================================================================== Tsunami (tide)
+    private static void tideBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        if (i == 8) {
+            // whirlpool at the target
+            fx(level, SPIRAL, c, UP, 7.0F, 0, Theme.TIDE, 20);
+            for (int k = 0; k < 4; k++) {
+                KLPowers.later(level, k * 3, () -> {
+                    for (LivingEntity x : around(e, c, 12)) {
+                        Vec3 to = c.subtract(x.position());
+                        Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.6).add(to.normalize().scale(0.5));
+                        push(x, new Vec3(swirl.x, -0.2, swirl.z));
+                    }
+                });
+            }
+            sound(level, c, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 3.0F, 0.5F);
+            return;
+        }
+        Vec3 from = e.position();
+        Vec3 dir = new Vec3(c.x - from.x, 0, c.z - from.z);
+        double len = Math.max(4.0, dir.length());
+        dir = dir.normalize();
+        Vec3 w = KLUltimates.ground(level, from.x + dir.x * len * (i + 1) / 8.0, from.z + dir.z * len * (i + 1) / 8.0);
+        fx(level, SLASH, w.add(0, 2, 0), dir, 7.0F, 0, Theme.TIDE, 12);
+        fx(level, SPARKS, w.add(0, 1, 0), UP, 40, 1.0F, Theme.TIDE, 14);
+        fx(level, RING, w.add(0, 0.3, 0), UP, 5.0F, 0, Theme.TIDE, 12);
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        KLTerrain.trench(level, w.add(side.scale(-4)), w.add(side.scale(4)), 1.8, Theme.TIDE);
+        for (LivingEntity x : around(e, w, 5)) {
+            KLEffects.hurt(e, x, dmg(e, 0.5F));
+            x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3));
+            push(x, new Vec3(dir.x * 1.2, 0.5, dir.z * 1.2));
+        }
+        sound(level, w, SoundEvents.GENERIC_SPLASH, 2.5F, 0.6F);
+    }
+
+    private static void tideEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        fx(level, PILLAR, c, UP, 34.0F, 3.5F, Theme.TIDE, 40);
+        fx(level, DOME, c, UP, 12.0F, 0, Theme.TIDE, 26);
+        fx(level, SPARKS, c.add(0, 4, 0), UP, 150, 2.0F, Theme.TIDE, 30);
+        fx(level, SHAKE, c, UP, 3.0F, 0, Theme.TIDE, 0);
+        KLTerrain.crater(level, c, 8, Theme.TIDE);
+        for (LivingEntity x : around(e, c, 13)) {
+            KLEffects.hurt(e, x, dmg(e, 4.2F));
+            push(x, new Vec3(0, 2.2, 0));
+        }
+        KLPowers.later(level, 22, () -> {
+            fx(level, RING, c.add(0, 0.3, 0), UP, 18.0F, 0, Theme.TIDE, 20);
+            for (LivingEntity x : around(e, c, 16)) {
+                KLEffects.hurt(e, x, dmg(e, 1.2F));
+            }
+            sound(level, c, SoundEvents.GENERIC_SPLASH, 4.0F, 0.4F);
+        });
+        sound(level, c, SoundEvents.TRIDENT_THUNDER.value(), 4.0F, 0.6F);
+        sound(level, c, SoundEvents.GENERIC_SPLASH, 4.0F, 0.5F);
+    }
+
+    // ================================================================== Gravitational Collapse
+    private static void gravityBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        Vec3 hole = c.add(0, 4, 0);
+        fx(level, BLACK_HOLE, hole, Vec3.ZERO, 2.0F + i * 0.45F, 0, Theme.GRAVITY, 12);
+        fx(level, RING, hole, UP, 12.0F - i * 0.8F, 0, Theme.GRAVITY, 10);
+        KLTerrain.rip(level, c, 12, 4);
+        for (FallingBlockEntity fb : debrisNear(level, c, 18)) {
+            fb.setNoGravity(true);
+            push2(fb, hole.subtract(fb.position()).normalize().scale(0.6));
+        }
+        for (LivingEntity x : around(e, c, 18)) {
+            push(x, hole.subtract(x.position()).normalize().scale(0.55));
+            KLEffects.hurt(e, x, dmg(e, 0.25F));
+        }
+        sound(level, hole, SoundEvents.PORTAL_AMBIENT, 2.5F, 0.5F + i * 0.05F);
+    }
+
+    private static void gravityEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        Vec3 hole = c.add(0, 4, 0);
+        for (FallingBlockEntity fb : debrisNear(level, c, 24)) {
+            fb.discard();
+        }
+        fxp(level, FLASH, c, UP, 0.8F, 0, KLUltimates.WHITE, 0);
+        fx(level, DOME, hole, UP, 15.0F, 0, Theme.GRAVITY, 26);
+        fx(level, SHATTER, c, UP, 1.0F, 0, Theme.GRAVITY, 40);
+        fx(level, SHAKE, c, UP, 4.0F, 0, Theme.GRAVITY, 0);
+        KLTerrain.crater(level, c, 10, Theme.GRAVITY);
+        for (LivingEntity x : around(e, c, 15)) {
+            KLEffects.hurt(e, x, dmg(e, 5.0F));
+            push(x, hole.subtract(x.position()).normalize().scale(0.8));
+        }
+        sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 4.0F, 0.4F);
+        sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.4F);
+    }
+
+    // ================================================================== Earth Drill
+    private static void terraBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        for (int k = 0; k < 3; k++) {
+            double a = i * 0.9 + k * Math.PI * 2 / 3;
+            Vec3 at = c.add(Math.cos(a) * 2.5, -1, Math.sin(a) * 2.5);
+            fx(level, PILLAR, at, UP, 7.0F, 0.9F, Theme.TERRA, 10);
+        }
+        KLTerrain.crater(level, c.add(0, -i * 1.2, 0), 3.2, Theme.TERRA);
+        fx(level, SHAKE, c, UP, 1.2F, 0, Theme.TERRA, 0);
+        for (LivingEntity x : around(e, c, 8)) {
+            Vec3 in = c.subtract(x.position()).normalize().scale(0.45);
+            push(x, new Vec3(in.x, -0.4, in.z));
+            KLEffects.hurt(e, x, dmg(e, 0.35F));
+        }
+        sound(level, c, SoundEvents.DRIPSTONE_BLOCK_BREAK, 2.5F, 0.4F);
+    }
+
+    private static void terraEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        KLTerrain.crater(level, c, 10, Theme.TERRA);
+        for (int k = 0; k < 10; k++) {
+            double a = k * Math.PI / 5;
+            Vec3 at = KLUltimates.ground(level, c.x + Math.cos(a) * 7, c.z + Math.sin(a) * 7);
+            fx(level, PILLAR, at.add(0, -1, 0), UP, 14.0F, 1.6F, Theme.TERRA, 26);
+        }
+        fx(level, DOME, c, UP, 12.0F, 0, Theme.TERRA, 24);
+        fx(level, SHAKE, c, UP, 4.5F, 0, Theme.TERRA, 0);
+        for (LivingEntity x : around(e, c, 14)) {
+            KLEffects.hurt(e, x, dmg(e, 4.8F));
+            push(x, new Vec3(0, 1.8, 0));
+        }
+        sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.4F);
+        sound(level, c, SoundEvents.MACE_SMASH_GROUND_HEAVY, 4.0F, 0.5F);
+    }
+
+    // ================================================================== Block Dominion (own)
+    private static List<FallingBlockEntity> debris(ServerLevel level, LivingEntity e) {
+        List<FallingBlockEntity> out = new ArrayList<>();
+        for (int id : DEBRIS.getOrDefault(e.getUUID(), List.of())) {
+            if (level.getEntity(id) instanceof FallingBlockEntity fb && fb.isAlive()) {
+                out.add(fb);
+            }
+        }
+        return out;
+    }
+
+    private static void dominionBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        List<FallingBlockEntity> blocks = debris(level, e);
+        if (i < 6) {
+            for (int k = 0; k < blocks.size(); k++) {
+                double a = k * Math.PI * 2 / Math.max(1, blocks.size()) + i * 0.5;
+                Vec3 slot = e.position().add(Math.cos(a) * 4.5, 3.0 + (k % 3) * 1.2, Math.sin(a) * 4.5);
+                FallingBlockEntity fb = blocks.get(k);
+                fb.setNoGravity(true);
+                push2(fb, slot.subtract(fb.position()).scale(0.25));
+            }
+            sound(level, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 0.8F + i * 0.1F);
+            return;
+        }
+        // fire two or three blocks per beat at the target
+        int shots = Math.min(blocks.size(), 3);
+        for (int k = 0; k < shots; k++) {
+            FallingBlockEntity fb = blocks.get(k);
+            Vec3 to = c.add((k - 1) * 1.2, 0.5, 0);
+            Vec3 v = to.subtract(fb.position());
+            double dist = v.length();
+            fb.setNoGravity(true);
+            push2(fb, v.normalize().scale(2.4));
+            fx(level, STREAK, fb.position(), to, 0.25F, 0, Theme.DOMINION, 6);
+            int travel = Math.max(2, (int) Math.ceil(dist / 2.4));
+            KLPowers.later(level, travel, () -> {
+                if (fb.isAlive()) {
+                    fb.discard();
+                }
+                fx(level, DOME, to, UP, 2.6F, 0, Theme.DOMINION, 10);
+                KLTerrain.crater(level, to, 2.2, Theme.DOMINION);
+                for (LivingEntity x : around(e, to, 3)) {
+                    KLEffects.hurt(e, x, dmg(e, 0.8F));
+                }
+                sound(level, to, SoundEvents.STONE_BREAK, 2.0F, 0.5F);
+            });
+            DEBRIS.getOrDefault(e.getUUID(), new ArrayList<>()).remove((Integer) fb.getId());
+        }
+    }
+
+    private static void dominionEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        for (FallingBlockEntity fb : debris(level, e)) {
+            fb.discard();
+        }
+        DEBRIS.remove(e.getUUID());
+        Vec3 sky = c.add(0, 22, 0);
+        fx(level, SUN, sky, c, 3.0F, 0.9F, Theme.DOMINION, 10);
+        KLPowers.later(level, 9, () -> {
+            fx(level, DOME, c, UP, 11.0F, 0, Theme.DOMINION, 24);
+            fx(level, SHAKE, c, UP, 3.5F, 0, Theme.DOMINION, 0);
+            KLTerrain.crater(level, c, 8, Theme.DOMINION);
+            for (LivingEntity x : around(e, c, 12)) {
+                KLEffects.hurt(e, x, dmg(e, 4.5F));
+                push(x, x.position().subtract(c).normalize().scale(1.6).add(0, 0.8, 0));
+            }
+            sound(level, c, SoundEvents.ANVIL_LAND, 3.0F, 0.4F);
+            sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
+        });
+    }
+
+    // ================================================================== Titan Cannon (own)
+    private static void titanBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        Vec3 core = e.position().add(0, 6, 0);
+        fx(level, SUN, core, Vec3.ZERO, 0.8F + i * 0.28F, 0, Theme.TITAN, 12);
+        for (FallingBlockEntity fb : debris(level, e)) {
+            fb.setNoGravity(true);
+            Vec3 v = core.subtract(fb.position());
+            if (v.length() < 1.2) {
+                fb.discard();
+            } else {
+                push2(fb, v.normalize().scale(0.7));
+            }
+        }
+        fx(level, SHAKE, e.position(), UP, 0.4F + i * 0.1F, 0, Theme.TITAN, 0);
+        sound(level, core, SoundEvents.GRINDSTONE_USE, 1.5F, 0.4F + i * 0.05F);
+    }
+
+    private static void titanEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        for (FallingBlockEntity fb : debris(level, e)) {
+            fb.discard();
+        }
+        DEBRIS.remove(e.getUUID());
+        Vec3 core = e.position().add(0, 6, 0);
+        fx(level, SUN, core, c, 3.6F, 0.6F, Theme.TITAN, 12);
+        fx(level, STREAK, core, c, 2.6F, 0, Theme.TITAN, 14);
+        KLTerrain.trench(level, e.position().add(KLEffects.forward(e).scale(3)), c, 2.5, Theme.TITAN);
+        int travel = Math.max(3, (int) (core.distanceTo(c) / 4.0));
+        KLPowers.later(level, travel, () -> {
+            fx(level, DOME, c, UP, 15.0F, 0, Theme.TITAN, 28);
+            fx(level, SHAKE, c, UP, 5.0F, 0, Theme.TITAN, 0);
+            fx(level, SPARKS, c.add(0, 2, 0), UP, 160, 2.2F, Theme.TITAN, 30);
+            KLTerrain.crater(level, c, 11, Theme.TITAN);
+            for (LivingEntity x : around(e, c, 15)) {
+                KLEffects.hurt(e, x, dmg(e, 5.5F));
+                push(x, x.position().subtract(c).normalize().scale(2.5).add(0, 1.0, 0));
+            }
+            sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.3F);
+        });
+        sound(level, core, SoundEvents.FIREWORK_ROCKET_BLAST_FAR, 4.0F, 0.3F);
+    }
+
+    // ================================================================== Eternal Night (shadow)
+    private static void shadowBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        double a = i * 2.39996;
+        Vec3 clone = c.add(Math.cos(a) * 3.5, 1.0 + (i % 3) * 0.6, Math.sin(a) * 3.5);
+        Vec3 hit = c.add(0, 1, 0);
+        fx(level, STREAK, clone, hit.add(hit.subtract(clone)), 0.4F, 0, Theme.SHADOW, 6);
+        fx(level, CUT_X, hit, hit.subtract(clone), 1.6F, 0, Theme.SHADOW, 8);
+        for (LivingEntity x : around(e, c, 4)) {
+            KLEffects.hurt(e, x, dmg(e, 0.45F));
+            x.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
+            x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
+        }
+        sound(level, hit, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.6F + (i % 4) * 0.1F);
+    }
+
+    private static void shadowEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        for (int ring = 0; ring < 3; ring++) {
+            final int rr = ring;
+            KLPowers.later(level, ring * 4, () -> {
+                for (int k = 0; k < 8 + rr * 4; k++) {
+                    double a = k * Math.PI * 2 / (8 + rr * 4);
+                    Vec3 at = KLUltimates.ground(level, c.x + Math.cos(a) * (2 + rr * 3), c.z + Math.sin(a) * (2 + rr * 3));
+                    fx(level, PILLAR, at.add(0, -1, 0), UP, 9.0F - rr, 0.8F, Theme.SHADOW, 20);
+                }
+                sound(level, c, SoundEvents.WARDEN_ATTACK_IMPACT, 3.0F, 0.6F);
+            });
+        }
+        fx(level, DOME, c, UP, 10.0F, 0, Theme.SHADOW, 24);
+        fx(level, SHAKE, c, UP, 3.0F, 0, Theme.SHADOW, 0);
+        KLTerrain.crater(level, c, 7, Theme.SHADOW);
+        for (LivingEntity x : around(e, c, 12)) {
+            KLEffects.hurt(e, x, dmg(e, 4.8F));
+            x.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+            push(x, new Vec3(0, 1.4, 0));
+        }
+        e.removeEffect(MobEffects.INVISIBILITY);
+        sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.5F);
+    }
+
+    // ================================================================== Wrath of the Forest (nature)
+    private static void natureBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        double r = 12.0 - i * 1.1;
+        for (int k = 0; k < 12; k++) {
+            double a = k * Math.PI / 6 + i * 0.2;
+            Vec3 at = KLUltimates.ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
+            fx(level, PILLAR, at.add(0, -1, 0), UP, 3.5F + i * 0.3F, 0.5F, Theme.NATURE, 14);
+        }
+        for (LivingEntity x : around(e, c, r + 1.5)) {
+            KLEffects.hurt(e, x, dmg(e, 0.3F));
+            x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 6));
+            x.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1));
+            push(x, c.subtract(x.position()).normalize().scale(0.35));
+        }
+        sound(level, c, SoundEvents.ROOTED_DIRT_BREAK, 2.5F, 0.5F + i * 0.05F);
+    }
+
+    private static void natureEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        fx(level, PILLAR, c.add(0, -1, 0), UP, 24.0F, 2.5F, Theme.NATURE, 30);
+        fx(level, DOME, c, UP, 11.0F, 0, Theme.NATURE, 24);
+        fx(level, SHAKE, c, UP, 3.0F, 0, Theme.NATURE, 0);
+        KLTerrain.crater(level, c, 6, Theme.NATURE);
+        growTree(level, BlockPos.containing(c));
+        for (LivingEntity x : around(e, c, 12)) {
+            KLEffects.hurt(e, x, dmg(e, 4.6F));
+            x.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 2));
+            push(x, new Vec3(0, 1.6, 0));
+        }
+        e.heal(10.0F);
+        sound(level, c, SoundEvents.AZALEA_LEAVES_PLACE, 4.0F, 0.4F);
+        sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F);
+    }
+
+    /** a giant tree bursts out of the ground where the ultimate lands (only into air) */
+    private static void growTree(ServerLevel level, BlockPos base) {
+        if (!KLTerrain.enabled(level)) {
+            return;
+        }
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+        BlockPos root = new BlockPos(base.getX(), top, base.getZ());
+        int height = 12;
+        for (int y = 0; y < height; y++) {
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    BlockPos p = root.offset(dx, y, dz);
+                    if (level.getBlockState(p).isAir()) {
+                        level.setBlock(p, Blocks.JUNGLE_LOG.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
+            }
+        }
+        BlockPos crown = root.above(height);
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    if (dx * dx + dy * dy * 2 + dz * dz > 26) {
+                        continue;
+                    }
+                    BlockPos p = crown.offset(dx, dy, dz);
+                    if (level.getBlockState(p).isAir()) {
+                        level.setBlock(p, Blocks.AZALEA_LEAVES.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), Block.UPDATE_ALL);
+                    }
+                }
+            }
+        }
+    }
+
+    // ================================================================== Dragon's Fury
+    private static void dragonBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        double a = i * 0.5;
+        Vec3 seg = c.add(Math.cos(a) * 10, 14 + Math.sin(i * 0.8) * 2, Math.sin(a) * 10);
+        Vec3 next = c.add(Math.cos(a + 0.5) * 10, 14 + Math.sin((i + 1) * 0.8) * 2, Math.sin(a + 0.5) * 10);
+        fx(level, SUN, seg, next, 1.3F, 0.4F, Theme.DRAGON, 14);
+        fx(level, SUN, seg.add(0, -1.2, 0), next, 0.8F, 0.4F, Theme.DRAGON, 14);
+        if (i % 5 == 4) {
+            Vec3 dive = c.add(Math.sin(i) * 3, 0, Math.cos(i) * 3);
+            fx(level, SUN, seg, dive, 2.0F, 0.9F, Theme.DRAGON, 8);
+            fx(level, STREAK, seg, dive, 1.6F, 0, Theme.DRAGON, 10);
+            KLPowers.later(level, 8, () -> {
+                fx(level, DOME, dive, UP, 6.0F, 0, Theme.DRAGON, 16);
+                fx(level, SHAKE, dive, UP, 2.0F, 0, Theme.DRAGON, 0);
+                KLTerrain.crater(level, dive, 4, Theme.DRAGON);
+                for (LivingEntity x : around(e, dive, 6)) {
+                    KLEffects.hurt(e, x, dmg(e, 1.4F));
+                    x.igniteForSeconds(10);
+                }
+                sound(level, dive, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
+            });
+            sound(level, seg, SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.6F);
+        }
+    }
+
+    private static void dragonEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        Vec3 sky = c.add(0, 30, -6);
+        fx(level, STREAK, sky, c, 4.0F, 0, Theme.DRAGON, 24);
+        fx(level, SUN, sky, c, 3.0F, 0.5F, Theme.DRAGON, 14);
+        KLPowers.later(level, 8, () -> {
+            fxp(level, TINT, c, UP, 0.9F, 0, KLUltimates.FIRE, 8);
+            fx(level, PILLAR, c, UP, 60.0F, 6.0F, Theme.DRAGON, 40);
+            fx(level, DOME, c, UP, 17.0F, 0, Theme.DRAGON, 30);
+            fx(level, RING, c.add(0, 0.3, 0), UP, 26.0F, 0, Theme.DRAGON, 26);
+            fx(level, SHAKE, c, UP, 5.0F, 0, Theme.DRAGON, 0);
+            KLTerrain.crater(level, c, 12, Theme.DRAGON);
+            for (LivingEntity x : around(e, c, 18)) {
+                KLEffects.hurt(e, x, dmg(e, 6.0F));
+                x.igniteForSeconds(15);
+                push(x, x.position().subtract(c).normalize().scale(2.0).add(0, 1.2, 0));
+            }
+            sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.4F);
+            sound(level, c, SoundEvents.DRAGON_FIREBALL_EXPLODE, 5.0F, 0.5F);
+        });
+        sound(level, sky, SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.6F);
+    }
+
+    // ------------------------------------------------------------------ bigger finales for the older own ultimates
+
+    /** extra crater + blast on the finales of the older own ultimates */
+    public static void devastate(LivingEntityPatch<?> patch, Theme t, double r, float mult, int delay, boolean atCaster) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = KLUltimates.server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = atCaster ? e.position() : KLUltimates.focus(e);
+        Runnable run = () -> {
+            KLTerrain.crater(level, c, r, t);
+            for (LivingEntity x : around(e, c, r + 3)) {
+                KLEffects.hurt(e, x, dmg(e, mult));
+                push(x, x.position().subtract(c).normalize().scale(1.4).add(0, 0.8, 0));
+            }
+        };
+        if (delay <= 0) {
+            run.run();
+        } else {
+            KLPowers.later(level, delay, run);
+        }
+    }
+}

@@ -154,6 +154,9 @@ public final class KLPowers {
                     case WIND -> galeSlash(p, level);
                     case TIDE -> waterJet(p, level);
                     case TITAN -> boulder(p, level);
+                    case SHADOW -> shadowStrike(p, level);
+                    case NATURE -> rootSnare(p, level);
+                    case DRAGON -> dragonBreath(p, level);
                 }
             }
             default -> {
@@ -173,6 +176,9 @@ public final class KLPowers {
                     case WIND -> updraft(p, level);
                     case TIDE -> healingTide(p, level);
                     case TITAN -> titanStomp(p, level);
+                    case SHADOW -> shadowCloak(p, level);
+                    case NATURE -> bloom(p, level);
+                    case DRAGON -> dragonWings(p, level);
                 }
             }
         }
@@ -274,6 +280,7 @@ public final class KLPowers {
             fx(level, LIGHTNING, at.add(0, 24, 0), at, 0, 0, Theme.STORM, 9);
             fx(level, RING, at, UP, 3.5F, 0, Theme.STORM, 10);
             fx(level, SPARKS, at, UP, 24, 0.7F, Theme.STORM, 14);
+            KLTerrain.crater(level, at, 2.5, Theme.STORM);
             for (LivingEntity e : KLEffects.damageArea(p, at, 3.2, 1.6F)) {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
             }
@@ -315,6 +322,7 @@ public final class KLPowers {
                     e.setDeltaMovement(pull.x, 0.15, pull.z);
                     e.hurtMarked = true;
                 }
+                KLTerrain.crater(level, c, 2.5, Theme.VOID);
                 KLEffects.damageArea(p, c, 2.5, 0.35F);
             });
         }
@@ -336,6 +344,7 @@ public final class KLPowers {
                     e.setDeltaMovement(pull.x, 0.2, pull.z);
                     e.hurtMarked = true;
                 }
+                KLTerrain.crater(level, c, 2.0, Theme.PURPLE);
                 KLEffects.damageArea(p, c, 2.2, 0.3F);
             });
         }
@@ -353,6 +362,7 @@ public final class KLPowers {
         later(level, 10, () -> {
             fx(level, DOME, to, UP, 4.0F, 0, Theme.CRIMSON, 14);
             fx(level, RING, to, UP, 6.0F, 0, Theme.CRIMSON, 12);
+            KLTerrain.crater(level, to, 4.0, Theme.PURPLE);
             for (LivingEntity e : KLEffects.damageArea(p, to, 4.5, 1.4F)) {
                 Vec3 push = e.position().subtract(to).normalize().scale(1.8);
                 e.setDeltaMovement(push.x, 0.6, push.z);
@@ -373,6 +383,7 @@ public final class KLPowers {
             fx(level, DOME, at, UP, 5.0F, 0, Theme.ATOMIC, 16);
             fx(level, PILLAR, at, UP, 12.0F, 1.0F, Theme.ATOMIC, 14);
             fx(level, SPARKS, at, UP, 30, 0.8F, Theme.ATOMIC, 16);
+            KLTerrain.crater(level, at, 4.0, Theme.ATOMIC);
             KLEffects.damageArea(p, at, 4.5, 1.5F);
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.1F);
         });
@@ -404,6 +415,7 @@ public final class KLPowers {
         later(level, 4, () -> {
             fx(level, PILLAR, at.add(0, -1, 0), UP, 5.0F, 0.8F, Theme.FROST, 30);
             fx(level, SPARKS, at, UP, 24, 0.5F, Theme.FROST, 14);
+            KLTerrain.crater(level, at, 3.0, Theme.FROST);
             for (LivingEntity e : KLEffects.damageArea(p, at, 3.0, 1.2F)) {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
                 e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
@@ -437,6 +449,7 @@ public final class KLPowers {
         later(level, 8, () -> {
             fx(level, DOME, at, UP, 4.0F, 0, Theme.INFERNO, 16);
             fx(level, SPARKS, at, UP, 40, 0.7F, Theme.INFERNO, 18);
+            KLTerrain.crater(level, at, 3.5, Theme.INFERNO);
             for (LivingEntity e : KLEffects.damageArea(p, at, 4.0, 1.4F)) {
                 e.igniteForSeconds(6);
             }
@@ -478,6 +491,7 @@ public final class KLPowers {
                 Vec3 from = g.add((k - 2) * 0.6, (k % 2) * 0.5, 0);
                 fx(level, STREAK, from, at, 0.12F, 0, Theme.SILENT, 6);
                 fx(level, HIT, at, at.subtract(from), 0.8F, 0, Theme.SILENT, 6);
+                KLTerrain.crater(level, at, 1.5, Theme.SILENT);
                 KLEffects.damageArea(p, at, 1.8, 0.5F);
                 sound(level, at, SoundEvents.TRIDENT_HIT, 1.0F, 1.3F);
             });
@@ -539,6 +553,7 @@ public final class KLPowers {
                 e.setDeltaMovement(0, -2.5, 0);
                 e.hurtMarked = true;
                 fx(level, DOME, e.position(), UP, 2.5F, 0, Theme.GRAVITY, 12);
+                KLTerrain.crater(level, e.position(), 2.0, Theme.GRAVITY);
                 KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.4F);
             }
             sound(level, p.position(), SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.5F, 0.7F);
@@ -557,6 +572,7 @@ public final class KLPowers {
                 Vec3 at = p.position().add(f.scale(k * 2.0));
                 fx(level, PILLAR, at.add(0, -1, 0), UP, 3.5F, 0.7F, Theme.TERRA, 16);
                 fx(level, SPARKS, at, UP, 14, 0.5F, Theme.TERRA, 12);
+                KLTerrain.crater(level, at, 1.8, Theme.TERRA);
                 for (LivingEntity e : KLEffects.damageArea(p, at, 1.8, 0.7F)) {
                     e.setDeltaMovement(e.getDeltaMovement().x, 0.8, e.getDeltaMovement().z);
                     e.hurtMarked = true;
@@ -575,6 +591,7 @@ public final class KLPowers {
                 Vec3 c = p.position();
                 fx(level, RING, c.add(0, 0.1, 0), UP, 5.0F + k * 2.5F, 0, Theme.TERRA, 14);
                 fx(level, SHAKE, c, UP, 1.0F, 0, Theme.TERRA, 0);
+                KLTerrain.crater(level, c.add(KLEffects.forward(p).scale(4 + k * 2)), 2.5, Theme.TERRA);
                 for (LivingEntity e : KLEffects.damageArea(p, c, 5.0 + k * 2.5, 0.6F)) {
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
                     e.setDeltaMovement(e.getDeltaMovement().x, 0.5, e.getDeltaMovement().z);
@@ -598,6 +615,7 @@ public final class KLPowers {
                 fx(level, SUN, from, at, 0.35F, 0.9F, Theme.DOMINION, 7);
                 later(level, 6, () -> {
                     fx(level, DOME, at, UP, 2.2F, 0, Theme.DOMINION, 10);
+                    KLTerrain.crater(level, at, 2.0, Theme.DOMINION);
                     KLEffects.damageArea(p, at, 2.4, 0.7F);
                     sound(level, at, SoundEvents.STONE_BREAK, 1.5F, 0.6F);
                 });
@@ -630,6 +648,7 @@ public final class KLPowers {
         Vec3 from = p.position().add(0, 1, 0);
         Vec3 to = from.add(f.scale(14));
         fx(level, STREAK, from, to, 1.2F, 0, Theme.WIND, 10);
+        KLTerrain.trench(level, p.position().add(f.scale(2)), p.position().add(f.scale(13)), 1.5, Theme.WIND);
         fx(level, SLASH, from.add(f.scale(3)), f, 3.0F, 0, Theme.WIND, 10);
         for (LivingEntity e : KLEffects.enemiesAround(p, from.add(f.scale(7)), 7.5)) {
             KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.0F);
@@ -662,6 +681,7 @@ public final class KLPowers {
         Vec3 to = aim(p, 22);
         fx(level, STREAK, from, to, 0.5F, 0, Theme.TIDE, 14);
         fx(level, SPARKS, to, UP, 30, 0.7F, Theme.TIDE, 14);
+        KLTerrain.crater(level, to, 2.0, Theme.TIDE);
         Vec3 d = to.subtract(from).normalize();
         for (LivingEntity e : KLEffects.enemiesAround(p, from.add(to).scale(0.5), from.distanceTo(to) * 0.5 + 2)) {
             Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
@@ -704,6 +724,7 @@ public final class KLPowers {
             later(level, 9, () -> {
                 fx(level, DOME, to, UP, 4.5F, 0, Theme.TITAN, 16);
                 fx(level, SHAKE, to, UP, 1.2F, 0, Theme.TITAN, 0);
+                KLTerrain.crater(level, to, 4.0, Theme.TITAN);
                 for (LivingEntity e : KLEffects.damageArea(p, to, 4.5, 1.6F)) {
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3));
                 }
@@ -718,11 +739,166 @@ public final class KLPowers {
         play(p, KLAnimations.CUT3);
         fx(level, RING, p.position().add(0, 0.1, 0), UP, 8.0F, 0, Theme.TITAN, 16);
         fx(level, SHAKE, p.position(), UP, 2.0F, 0, Theme.TITAN, 0);
+        KLTerrain.crater(level, p.position().add(KLEffects.forward(p).scale(3)), 3.0, Theme.TITAN);
         for (LivingEntity e : KLEffects.damageArea(p, p.position(), 7, 1.0F)) {
             e.setDeltaMovement(e.getDeltaMovement().x, 1.0, e.getDeltaMovement().z);
             e.hurtMarked = true;
         }
         sound(level, p.position(), SoundEvents.MACE_SMASH_GROUND_HEAVY, 2.0F, 0.5F);
+    }
+
+    // ------------------------------------------------------------------ Sombra
+
+    /** B: dash through up to three enemies ahead, cutting each from behind */
+    private static void shadowStrike(ServerPlayer p, ServerLevel level) {
+        Vec3 f = KLEffects.forward(p);
+        List<LivingEntity> line = KLEffects.enemiesAround(p, p.position().add(f.scale(6)), 7).stream()
+            .filter(e -> e.position().subtract(p.position()).normalize().dot(f) > 0.5)
+            .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(p))).limit(3).toList();
+        play(p, KLAnimations.DASH_CUT);
+        fx(level, STREAK, p.position().add(0, 1, 0), p.position().add(f.scale(10)).add(0, 1, 0), 0.5F, 0, Theme.SHADOW, 10);
+        for (int i = 0; i < line.size(); i++) {
+            final LivingEntity t = line.get(i);
+            later(level, 2 + i * 4, () -> {
+                if (!t.isAlive()) {
+                    return;
+                }
+                Vec3 dir = t.position().subtract(p.position());
+                dir = new Vec3(dir.x, 0, dir.z).normalize();
+                Vec3 dest = t.position().add(dir.scale(1.4));
+                float yaw = (float) (Mth.atan2(dir.x, -dir.z) * Mth.RAD_TO_DEG) + 180.0F;
+                p.teleportTo(level, dest.x, dest.y, dest.z, yaw, p.getXRot());
+                KLEffects.hurt(p, t, KLEffects.baseDamage(p) * 1.2F);
+                t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+                fx(level, CUT_X, t.position().add(0, t.getBbHeight() * 0.55, 0), dir, 1.4F, 0, Theme.SHADOW, 10);
+                sound(level, dest, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 0.6F);
+            });
+        }
+        if (line.isEmpty()) {
+            Vec3 dest = p.position().add(f.scale(6));
+            p.teleportTo(level, dest.x, dest.y, dest.z, p.getYRot(), p.getXRot());
+        }
+        sound(level, p.position(), SoundEvents.ENDERMAN_TELEPORT, 0.8F, 0.6F);
+    }
+
+    /** N: vanish into the shadows; enemies around go blind */
+    private static void shadowCloak(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT2);
+        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100, 0, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 2, false, false));
+        fx(level, DOME, p.position(), UP, 5.0F, 0, Theme.SHADOW, 14);
+        for (LivingEntity e : KLEffects.enemiesAround(p, p.position(), 8)) {
+            e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
+            e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
+            if (e instanceof net.minecraft.world.entity.Mob mob) {
+                mob.setTarget(null);
+            }
+        }
+        sound(level, p.position(), SoundEvents.WARDEN_NEARBY_CLOSE, 1.5F, 1.2F);
+    }
+
+    // ------------------------------------------------------------------ Floresta
+
+    /** B: a line of roots bursts toward your aim and holds every enemy it touches */
+    private static void rootSnare(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CLEAVE);
+        Vec3 to = aim(p, 16);
+        Vec3 from = p.position();
+        Vec3 d = new Vec3(to.x - from.x, 0, to.z - from.z);
+        double len = Math.max(2, d.length());
+        Vec3 dir = d.normalize();
+        for (int i = 1; i <= (int) (len / 1.6); i++) {
+            final int k = i;
+            later(level, i, () -> {
+                Vec3 at = from.add(dir.scale(k * 1.6));
+                fx(level, PILLAR, at.add(0, -1, 0), UP, 3.0F, 0.6F, Theme.NATURE, 30);
+                KLTerrain.crater(level, at, 1.3, Theme.NATURE);
+                for (LivingEntity e : KLEffects.damageArea(p, at, 1.8, 0.9F)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 7));
+                }
+                sound(level, at, SoundEvents.ROOTED_DIRT_BREAK, 1.2F, 0.7F);
+            });
+        }
+    }
+
+    /** N: you bloom: heal, regenerate and push enemies away; flowers grow around you */
+    private static void bloom(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        p.heal(6.0F);
+        p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
+        fx(level, RING, p.position().add(0, 0.1, 0), UP, 6.0F, 0, Theme.NATURE, 18);
+        fx(level, AURA, p.position(), UP, 1.2F, 0, Theme.NATURE, 40);
+        for (LivingEntity e : KLEffects.enemiesAround(p, p.position(), 6)) {
+            Vec3 push = e.position().subtract(p.position()).normalize().scale(1.3);
+            e.setDeltaMovement(push.x, 0.4, push.z);
+            e.hurtMarked = true;
+        }
+        if (KLTerrain.enabled(level)) {
+            net.minecraft.world.level.block.state.BlockState[] flowers = {
+                net.minecraft.world.level.block.Blocks.POPPY.defaultBlockState(), net.minecraft.world.level.block.Blocks.DANDELION.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.CORNFLOWER.defaultBlockState(), net.minecraft.world.level.block.Blocks.AZURE_BLUET.defaultBlockState()};
+            for (int i = 0; i < 24; i++) {
+                net.minecraft.core.BlockPos at = p.blockPosition().offset(level.random.nextInt(11) - 5, 2, level.random.nextInt(11) - 5);
+                for (int y = 0; y < 5 && level.getBlockState(at).isAir(); y++) {
+                    at = at.below();
+                }
+                net.minecraft.core.BlockPos up = at.above();
+                if (level.getBlockState(up).isAir() && level.getBlockState(at).is(net.minecraft.tags.BlockTags.DIRT)) {
+                    level.setBlock(up, flowers[level.random.nextInt(flowers.length)], 3);
+                }
+            }
+        }
+        sound(level, p.position(), SoundEvents.AZALEA_LEAVES_PLACE, 1.5F, 1.0F);
+    }
+
+    // ------------------------------------------------------------------ Dragao
+
+    /** B: a cone of dragon fire that scorches the ground */
+    private static void dragonBreath(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 eye = p.getEyePosition();
+        Vec3 f = p.getLookAngle();
+        for (int i = 0; i < 5; i++) {
+            final int k = i;
+            later(level, i * 2, () -> {
+                double spread = (k - 2) * 0.18;
+                Vec3 dir = new Vec3(f.x * Math.cos(spread) - f.z * Math.sin(spread), f.y, f.x * Math.sin(spread) + f.z * Math.cos(spread));
+                Vec3 end = eye.add(dir.scale(11));
+                fx(level, SUN, eye, end, 0.6F, 0.7F, Theme.DRAGON, 8);
+                fx(level, STREAK, eye, end, 0.7F, 0, Theme.DRAGON, 8);
+                KLTerrain.crater(level, aim(p, 11), 1.6, Theme.DRAGON);
+            });
+        }
+        for (LivingEntity e : KLEffects.enemiesAround(p, eye.add(f.scale(6)), 6)) {
+            if (e.position().subtract(p.position()).normalize().dot(f) > 0.4) {
+                KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.5F);
+                e.igniteForSeconds(8);
+            }
+        }
+        sound(level, eye, SoundEvents.ENDER_DRAGON_SHOOT, 1.5F, 0.8F);
+        sound(level, eye, SoundEvents.BLAZE_SHOOT, 1.5F, 0.5F);
+    }
+
+    /** N: dragon wings carry you up and forward; you crash down in a burst of fire */
+    private static void dragonWings(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.AIR);
+        Vec3 f = KLEffects.forward(p);
+        p.setDeltaMovement(f.x * 1.6, 1.1, f.z * 1.6);
+        p.hurtMarked = true;
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 30, 0, false, false));
+        p.getPersistentData().putBoolean("katanaslendarias_nofall", true);
+        fx(level, SPIRAL, p.position(), UP, 2.5F, 0, Theme.DRAGON, 20);
+        sound(level, p.position(), SoundEvents.ENDER_DRAGON_FLAP, 2.0F, 0.8F);
+        later(level, 26, () -> {
+            Vec3 at = p.position();
+            fx(level, DOME, at, UP, 5.0F, 0, Theme.DRAGON, 16);
+            fx(level, SHAKE, at, UP, 1.5F, 0, Theme.DRAGON, 0);
+            KLTerrain.crater(level, at.add(f.scale(2)), 3.0, Theme.DRAGON);
+            for (LivingEntity e : KLEffects.damageArea(p, at, 5.5, 1.3F)) {
+                e.igniteForSeconds(6);
+            }
+            sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.8F);
+        });
     }
 
     /** N: a wave of nothingness throws everything away from you */

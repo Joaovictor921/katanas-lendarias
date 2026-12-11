@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "katanaslendarias:nature_katana"
+  },
+  "addition": {
+    "item": "minecraft:sculk_catalyst"
+  },
+  "result": {
+    "id": "katanaslendarias:shadow_katana",
+    "count": 1
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "vanguard"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " AX",
+    "ACA",
+    "HA "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:flowering_azalea"
+    },
+    "C": {
+      "item": "vanguard:celestite_ingot"
+    },
+    "A": {
+      "item": "vanguard:astralite_ingot"
+    },
+    "H": {
+      "tag": "c:rods/astralite"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:nature_katana",
+    "count": 1
+  }
+}

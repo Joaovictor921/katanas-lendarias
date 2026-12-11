@@ -102,6 +102,23 @@ public final class KLPassives {
                         KLEffects.hurt(a, t, Math.min(t.getArmorValue(), 10) * 0.25F);
                     }
                 }
+                case SHADOW -> {
+                    boolean behind = t.getLookAngle().dot(a.position().subtract(t.position()).normalize()) < -0.3;
+                    if (behind || a.isInvisible()) {
+                        KLEffects.hurt(a, t, dealt * 0.5F);
+                        t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0));
+                    }
+                }
+                case NATURE -> a.heal(1.0F);
+                case DRAGON -> {
+                    t.igniteForSeconds(5);
+                    if (a.getRandom().nextFloat() < 0.15F) {
+                        KLNetwork.fx(level, DOME, c, UP, 2.5F, 0, th, 10);
+                        for (LivingEntity x : KLEffects.enemiesAround(a, c, 2.5)) {
+                            KLEffects.hurt(a, x, dealt * 0.5F);
+                        }
+                    }
+                }
                 default -> {
                 }
             }

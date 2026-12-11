@@ -108,11 +108,15 @@ public final class DevAutoTest {
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
-        String[] katanas = {"wind_katana", "tide_katana", "titan_katana", "purple_katana"};
+        String[] katanas = {"crimson_katana"};
+        int idx = 0;
         for (String k : katanas) {
             final int base = t;
+            final int spot = 5000 + (idx++) * 400;
+            at(base - 30, () -> cmd("spreadplayers " + spot + " " + spot + " 0 1 false @s"));
+            final String item = k.contains("#") ? k.substring(0, k.indexOf('#')) : k;
             at(base, () -> {
-                cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + k);
+                cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + item);
                 cmd("tp @s ~ ~ ~ 0 0");
                 cmd("clear @s minecraft:written_book");
                 dummies();
@@ -128,8 +132,12 @@ public final class DevAutoTest {
                 });
                 at(base + st[0] + 12, () -> shot(k + "_power" + slot));
             }
-            final com.katanaslendarias.item.Theme theme = com.katanaslendarias.item.Theme.valueOf(k.replace("_katana", "").toUpperCase(java.util.Locale.ROOT));
-            at(base + 58, () -> play(() -> com.katanaslendarias.combat.KLAnimations.INNATE.get(theme)));
+            final com.katanaslendarias.item.Theme theme = com.katanaslendarias.item.Theme.valueOf(item.replace("_katana", "").toUpperCase(java.util.Locale.ROOT));
+            at(base + 58, () -> {
+                if (com.katanaslendarias.combat.KLAnimations.INNATE.containsKey(theme)) {
+                    play(() -> com.katanaslendarias.combat.KLAnimations.INNATE.get(theme));
+                }
+            });
             at(base + 68, () -> shot(k + "_innate_a"));
             at(base + 84, () -> shot(k + "_innate_b"));
             at(base + 90, DevAutoTest::dummies);
@@ -142,15 +150,28 @@ public final class DevAutoTest {
                     com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
                 });
             });
+            for (int lg : new int[]{150, 300, 350, 354, 357, 362, 380}) {
+                at(base + lg, () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        KatanasLendarias.LOGGER.info("KLTEST {} t+{} fugaPhase={} y={}", k, lg,
+                            com.katanaslendarias.compat.GodWandPresence.loaded() ? com.katanaslendarias.compat.GodWandCompat.fugaPhase(sp) : -9, sp.getY());
+                    });
+                });
+            }
             at(base + 132, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
             at(base + 130, () -> shot(k + "_aim"));
-            at(base + 145, KLHud::release);
+            if (!k.endsWith("#hold")) {
+                at(base + 145, KLHud::release);
+            }
             int[] shots = {20, 60, 100, 150, 162, 180, 215, 300};
             for (int sh : shots) {
-                at(base + 100 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
+                at(base + 100 + sh, () -> shot(k.replace("#", "_") + "_ult_" + String.format("%03d", sh)));
             }
             at(base + 400, () -> KatanasLendarias.LOGGER.info("KLTEST {} landed hp={} y={}", k, Minecraft.getInstance().player.getHealth(), Minecraft.getInstance().player.getY()));
-            t = base + 420;
+            t = base + 660;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " AX",
+    "ACA",
+    "HA "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:flowering_azalea"
+    },
+    "C": {
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    },
+    "H": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:nature_katana",
+    "count": 1
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "katanaslendarias:legendary_core"
+  },
+  "base": {
+    "item": "katanaslendarias:shadow_katana"
+  },
+  "addition": {
+    "item": "minecraft:dragon_egg"
+  },
+  "result": {
+    "id": "katanaslendarias:dragon_katana",
+    "count": 1
+  }
+}

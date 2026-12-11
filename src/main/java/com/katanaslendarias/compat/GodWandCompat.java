@@ -29,6 +29,90 @@ public final class GodWandCompat {
         return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
     }
 
+    // ---------------------------------------------------------------- Fuga: let the player aim while it charges
+    private static java.lang.reflect.Field active;
+    private static java.lang.reflect.Field phase;
+    private static java.lang.reflect.Field target;
+    private static java.lang.reflect.Field started;
+    private static boolean reflectFailed;
+
+    @javax.annotation.Nullable
+    private static Object fugaTask(net.minecraft.world.entity.LivingEntity e) {
+        if (reflectFailed) {
+            return null;
+        }
+        try {
+            if (active == null) {
+                Class<?> runner = Class.forName("net.godwand.skill.EntitySkillRunner");
+                active = runner.getDeclaredField("ACTIVE");
+                active.setAccessible(true);
+                Class<?> task = Class.forName("net.godwand.skill.EntitySkillRunner$EntityFugaTask");
+                phase = task.getDeclaredField("phase");
+                target = task.getDeclaredField("target");
+                started = task.getDeclaredField("started");
+                phase.setAccessible(true);
+                target.setAccessible(true);
+                started.setAccessible(true);
+            }
+            Object t = ((java.util.Map<?, ?>) active.get(null)).get(e.getUUID());
+            return t != null && t.getClass().getSimpleName().equals("EntityFugaTask") ? t : null;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            reflectFailed = true;
+            com.katanaslendarias.KatanasLendarias.LOGGER.warn("God Wand Fuga aiming unavailable: {}", ex.toString());
+            return null;
+        }
+    }
+
+    /** -1 when no Fuga is running, 0 while drawing, 1 in flight, 2 exploding */
+    public static int fugaPhase(net.minecraft.world.entity.LivingEntity e) {
+        Object t = fugaTask(e);
+        try {
+            return t == null ? -1 : phase.getInt(t);
+        } catch (ReflectiveOperationException ex) {
+            return -1;
+        }
+    }
+
+    /** points the drawn arrow at a new target */
+    public static void fugaAim(net.minecraft.world.entity.LivingEntity e, Vec3 to) {
+        Object t = fugaTask(e);
+        try {
+            if (t != null && phase.getInt(t) == 0) {
+                target.set(t, to);
+            }
+        } catch (ReflectiveOperationException ex) {
+            // keep the original target
+        }
+    }
+
+    /** keeps the drawn arrow from launching by itself, so the player decides when to release it */
+    public static void fugaHold(net.minecraft.world.entity.LivingEntity e) {
+        Object t = fugaTask(e);
+        try {
+            if (t != null && phase.getInt(t) == 0) {
+                long now = e.level().getGameTime();
+                if (now - started.getLong(t) >= 195L) {
+                    started.setLong(t, now - 195L);
+                }
+            }
+        } catch (ReflectiveOperationException ex) {
+            // God Wand launches on its own at the end of the draw
+        }
+    }
+
+    /** lets the arrow go now ("...ga!") */
+    public static void fugaFire(net.minecraft.world.entity.LivingEntity e, Vec3 to) {
+        Object t = fugaTask(e);
+        try {
+            if (t != null && phase.getInt(t) == 0) {
+                target.set(t, to);
+                started.setLong(t, e.level().getGameTime() - 200L);
+            }
+        } catch (ReflectiveOperationException ex) {
+            // God Wand launches on its own at the end of the draw
+        }
+    }
+
     public static boolean cast(ServerPlayer p, String skill) {
         GodWandSkill s = switch (skill) {
             case "sword_rain" -> GodWandSkill.SWORD_RAIN;

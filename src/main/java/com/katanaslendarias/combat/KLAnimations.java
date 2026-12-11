@@ -57,6 +57,7 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SWORD_RAIN;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SUPERNOVA;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_FUGA;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_FUGA_FIRE;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_PURPLE;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_ATOMIC;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_PURPLE;
@@ -69,6 +70,9 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_WIND;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_TIDE;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_TITAN;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SHADOW;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_NATURE;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_DRAGON;
     public static final java.util.Map<com.katanaslendarias.item.Theme, AnimationManager.AnimationAccessor<AttackAnimation>> INNATE =
         new java.util.EnumMap<>(com.katanaslendarias.item.Theme.class);
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SINGULARITY;
@@ -304,8 +308,9 @@ public final class KLAnimations {
             List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "sword_rain"))));
         GW_SUPERNOVA = ult(builder, "biped/skill/gw_supernova", root, 17.1F, 17.4F, 20.6F, 21.0F, false,
             List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "supernova"))));
-        GW_FUGA = ult(builder, "biped/skill/gw_fuga", root, 9.9F, 10.2F, 15.0F, 15.3F, false,
-            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "fuga"))));
+        // Fuga: the draw is held while the player aims; the release plays when God Wand launches the arrow
+        GW_FUGA = ult(builder, "biped/skill/gw_fuga", root, 19.9F, 20.1F, 20.3F, 20.5F, false, List.of());
+        GW_FUGA_FIRE = ult(builder, "biped/skill/gw_fuga_fire", root, 0.15F, 0.25F, 2.6F, 3.0F, false, List.of());
         GW_PURPLE = ult(builder, "biped/skill/gw_purple", root, 14.9F, 15.2F, 20.2F, 20.6F, false,
             List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "purple"))));
         GW_ATOMIC = ult(builder, "biped/skill/gw_atomic", root, 18.9F, 19.2F, 23.6F, 24.0F, false,
@@ -362,14 +367,17 @@ public final class KLAnimations {
             List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "earth_drill"))));
         GW_DOMINION = ult(builder, "biped/skill/gw_dominion", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
             List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "block_dominion"))));
-        ULT_GRAVITY = ult(builder, "biped/skill/ult_gravity", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.GRAVITY));
-        ULT_TERRA = ult(builder, "biped/skill/ult_terra", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TERRA));
-        ULT_DOMINION = ult(builder, "biped/skill/ult_dominion", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.DOMINION));
+        ULT_GRAVITY = ult(builder, "biped/skill/ult_gravity", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.GRAVITY, 10, 0.5F, 6.4F));
+        ULT_TERRA = ult(builder, "biped/skill/ult_terra", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.TERRA, 10, 0.5F, 6.4F));
+        ULT_DOMINION = ult(builder, "biped/skill/ult_dominion", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.DOMINION, 14, 0.38F, 6.4F));
         GW_TITAN = ult(builder, "biped/skill/gw_titan", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
             List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "stone_cannon"))));
-        ULT_WIND = ult(builder, "biped/skill/ult_wind", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.WIND));
-        ULT_TIDE = ult(builder, "biped/skill/ult_tide", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TIDE));
-        ULT_TITAN = ult(builder, "biped/skill/ult_titan", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TITAN));
+        ULT_WIND = ult(builder, "biped/skill/ult_wind", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.WIND, 12, 0.45F, 6.4F));
+        ULT_TIDE = ult(builder, "biped/skill/ult_tide", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.TIDE, 9, 0.6F, 6.4F));
+        ULT_TITAN = ult(builder, "biped/skill/ult_titan", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.TITAN, 10, 0.5F, 6.4F));
+        ULT_SHADOW = ult(builder, "biped/skill/ult_shadow", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.SHADOW, 14, 0.38F, 6.4F));
+        ULT_NATURE = ult(builder, "biped/skill/ult_nature", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.NATURE, 10, 0.5F, 6.4F));
+        ULT_DRAGON = ult(builder, "biped/skill/ult_dragon", root, 7.0F, 7.2F, 9.6F, 10.0F, true, sig(com.katanaslendarias.item.Theme.DRAGON, 16, 0.38F, 7.2F));
 
         // one innate per newer katana: (theme, clip copy, antic, pre-delay, contact, recovery, joint, collider)
         Object[][] innate = {
@@ -384,6 +392,9 @@ public final class KLAnimations {
             {com.katanaslendarias.item.Theme.WIND, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
             {com.katanaslendarias.item.Theme.TIDE, 0.50F, 0.52F, 0.67F, 0.80F, toolR, null},
             {com.katanaslendarias.item.Theme.TITAN, 1.45F, 1.47F, 1.62F, 2.20F, root, ColliderPreset.BATTOJUTSU},
+            {com.katanaslendarias.item.Theme.SHADOW, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
+            {com.katanaslendarias.item.Theme.NATURE, 0.14F, 0.16F, 0.28F, 0.30F, toolR, null},
+            {com.katanaslendarias.item.Theme.DRAGON, 0.16F, 0.18F, 0.30F, 0.33F, toolR, null},
         };
         for (Object[] d : innate) {
             com.katanaslendarias.item.Theme t = (com.katanaslendarias.item.Theme) d[0];
@@ -421,14 +432,15 @@ public final class KLAnimations {
         });
     }
 
-    private static List<AnimationEvent<?, ?>> own(com.katanaslendarias.item.Theme t) {
+    /** events of a signature ultimate: start, `beats` beats from 0.8 s every `step`, finale at `finale` */
+    private static List<AnimationEvent<?, ?>> sig(com.katanaslendarias.item.Theme t, int beats, float step, float finale) {
         List<AnimationEvent<?, ?>> l = new ArrayList<>();
-        l.add(at(0.3F, p -> KLUltimates.newStart(p, t)));
-        for (int i = 0; i < 10; i++) {
+        l.add(at(0.3F, p -> KLNewUlts.start(p, t)));
+        for (int i = 0; i < beats; i++) {
             final int k = i;
-            l.add(at(0.8F + i * 0.45F, p -> KLUltimates.newPulse(p, t, k)));
+            l.add(at(0.8F + i * step, p -> KLNewUlts.beat(p, t, k)));
         }
-        l.add(at(5.6F, p -> KLUltimates.newEnd(p, t)));
+        l.add(at(finale, p -> KLNewUlts.finale(p, t)));
         return l;
     }
 }

@@ -62,7 +62,7 @@ public final class KLUltimates {
         sync(p);
     }
 
-    private static boolean inUltimate(LivingEntity e) {
+    static boolean inUltimate(LivingEntity e) {
         return e.getPersistentData().getLong(UNTIL) > e.level().getGameTime();
     }
 
@@ -101,7 +101,8 @@ public final class KLUltimates {
     }
 
     private static boolean usesGodWand(Theme t) {
-        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO && t != Theme.WIND && t != Theme.TIDE;  // the rest have a God Wand skill
+        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO && t != Theme.WIND && t != Theme.TIDE
+            && t != Theme.SHADOW && t != Theme.NATURE && t != Theme.DRAGON;  // the rest have a God Wand skill
     }
 
     /** where the locked-on enemy is while an ultimate is running, else null */
@@ -124,7 +125,7 @@ public final class KLUltimates {
     }
 
     /** the centre of an ultimate: the locked enemy, or the ground a few blocks ahead */
-    private static Vec3 focus(LivingEntity e) {
+    static Vec3 focus(LivingEntity e) {
         Vec3 l = lockPos(e);
         if (l != null) {
             return l;
@@ -159,7 +160,7 @@ public final class KLUltimates {
         return e.level().getEntity(e.getPersistentData().getInt(LOCK)) instanceof LivingEntity le && le.isAlive() ? le : null;
     }
 
-    private static Vec3 lookPoint(ServerPlayer p, double reach) {
+    static Vec3 lookPoint(ServerPlayer p, double reach) {
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(reach));
         net.minecraft.world.phys.HitResult hit = p.level().clip(new net.minecraft.world.level.ClipContext(eye, end,
@@ -173,7 +174,11 @@ public final class KLUltimates {
      */
     public static void tryUltimate(ServerPlayer sp, int targetId) {
         if (aiming(sp)) {
-            release(sp, targetId);
+            if (sp.getPersistentData().getBoolean(FUGA)) {
+                fugaRelease(sp, targetId);
+            } else {
+                release(sp, targetId);
+            }
             return;
         }
         if (!(sp.getMainHandItem().getItem() instanceof KatanaItem katana) || inUltimate(sp) || targetId != -1) {
@@ -190,6 +195,10 @@ public final class KLUltimates {
         }
         CompoundTag pd = sp.getPersistentData();
         long now = sp.level().getGameTime();
+        if (gw && katana.theme() == Theme.CRIMSON) {
+            startFuga(sp);
+            return;
+        }
         pd.putLong(AIM, now + AIM_TICKS);
         pd.putLong(UNTIL, now + AIM_TICKS + 5);
         pd.putBoolean(HOVER, true);
@@ -241,16 +250,114 @@ public final class KLUltimates {
             case FROST -> { anim = KLAnimations.ULT_FROST; ticks = 200; }
             case INFERNO -> { anim = KLAnimations.ULT_INFERNO; ticks = 200; }
             case SILENT -> { anim = gw ? KLAnimations.GW_SILENT : KLAnimations.ULT_SILENT; ticks = gw ? 520 : 200; }
-            case GRAVITY -> { anim = gw ? KLAnimations.GW_SINGULARITY : KLAnimations.ULT_GRAVITY; ticks = 170; }
-            case TERRA -> { anim = gw ? KLAnimations.GW_EARTH : KLAnimations.ULT_TERRA; ticks = 170; }
-            case DOMINION -> { anim = gw ? KLAnimations.GW_DOMINION : KLAnimations.ULT_DOMINION; ticks = 170; }
-            case WIND -> { anim = KLAnimations.ULT_WIND; ticks = 170; }
-            case TIDE -> { anim = KLAnimations.ULT_TIDE; ticks = 170; }
-            case TITAN -> { anim = gw ? KLAnimations.GW_TITAN : KLAnimations.ULT_TITAN; ticks = 170; }
+            case GRAVITY -> { anim = gw ? KLAnimations.GW_SINGULARITY : KLAnimations.ULT_GRAVITY; ticks = gw ? 170 : 185; }
+            case TERRA -> { anim = gw ? KLAnimations.GW_EARTH : KLAnimations.ULT_TERRA; ticks = gw ? 170 : 185; }
+            case DOMINION -> { anim = gw ? KLAnimations.GW_DOMINION : KLAnimations.ULT_DOMINION; ticks = gw ? 170 : 185; }
+            case WIND -> { anim = KLAnimations.ULT_WIND; ticks = 185; }
+            case TIDE -> { anim = KLAnimations.ULT_TIDE; ticks = 185; }
+            case TITAN -> { anim = gw ? KLAnimations.GW_TITAN : KLAnimations.ULT_TITAN; ticks = gw ? 170 : 185; }
+            case SHADOW -> { anim = KLAnimations.ULT_SHADOW; ticks = 185; }
+            case NATURE -> { anim = KLAnimations.ULT_NATURE; ticks = 185; }
+            case DRAGON -> { anim = KLAnimations.ULT_DRAGON; ticks = 205; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
         pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
+    }
+
+    // ------------------------------------------------------------------ God Wand Fuga: say "Fu...", aim, release "...ga"
+    private static final String FUGA = "katanaslendarias_fuga";
+    private static final String FUGA_FIRED = "katanaslendarias_fuga_fired";
+    private static final String FUGA_AT = "katanaslendarias_fuga_at";
+    private static final String FUGA_PENDING = "katanaslendarias_fuga_pending";
+    /**
+     * God Wand's "Fu...ga" chant lasts 12.5 s but the arrow would leave at 10 s and cut it short; the arrow now waits
+     * for the whole chant, then is held while you aim, up to 10 s more
+     */
+    private static final int FUGA_CHARGE = 255;
+    private static final int FUGA_HOLD = 200;
+
+    private static void startFuga(ServerPlayer sp) {
+        CompoundTag pd = sp.getPersistentData();
+        long now = sp.level().getGameTime();
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+        if (patch == null) {
+            return;
+        }
+        pd.putBoolean(FUGA, true);
+        pd.remove(FUGA_FIRED);
+        pd.remove(FUGA_PENDING);
+        pd.putLong(FUGA_AT, now);
+        pd.putLong(AIM, now + FUGA_CHARGE + FUGA_HOLD);
+        pd.putLong(UNTIL, now + FUGA_CHARGE + FUGA_HOLD + 150);
+        pd.putBoolean(NOFALL, true);
+        pd.remove(LOCK);
+        pd.remove(LOCKPOS + "x");
+        setCharge(sp, 0);
+        sync(sp);
+        patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) KLAnimations.GW_FUGA, 0.0F);
+        if (!com.katanaslendarias.compat.GodWandCompat.cast(sp, "fuga")) {
+            pd.remove(FUGA);
+            pd.remove(AIM);
+            pd.remove(UNTIL);
+            sync(sp);
+        }
+    }
+
+    /** where the Fuga arrow goes: the enemy you picked or the point under your crosshair */
+    private static Vec3 fugaTarget(ServerPlayer sp) {
+        LivingEntity locked = lockEntity(sp);
+        Vec3 to = locked != null ? locked.position().add(0, locked.getBbHeight() * 0.5, 0) : lookPoint(sp, 160);
+        Vec3 eye = sp.getEyePosition();
+        Vec3 d = to.subtract(eye);
+        // a short flight would skip the "...ga!" of the release, so the arrow always flies at least 12 blocks
+        return d.length() < 12.0 ? eye.add((d.lengthSqr() < 1.0E-4 ? sp.getLookAngle() : d.normalize()).scale(12.0)) : to;
+    }
+
+    private static void fugaRelease(ServerPlayer sp, int targetId) {
+        CompoundTag pd = sp.getPersistentData();
+        net.minecraft.world.entity.Entity locked = targetId >= 0 ? sp.level().getEntity(targetId) : null;
+        if (locked instanceof LivingEntity le && le.isAlive() && le != sp) {
+            pd.putInt(LOCK, targetId);
+        }
+        pd.putBoolean(FUGA_PENDING, true);
+        pd.remove(AIM);
+        sync(sp);
+    }
+
+    private static void fugaTick(ServerPlayer sp, CompoundTag pd) {
+        long now = sp.level().getGameTime();
+        int phase = com.katanaslendarias.compat.GodWandCompat.fugaPhase(sp);
+        if (phase == 0) {
+            long age = now - pd.getLong(FUGA_AT);
+            com.katanaslendarias.compat.GodWandCompat.fugaAim(sp, fugaTarget(sp));
+            boolean timeUp = age >= FUGA_CHARGE + FUGA_HOLD;
+            if (age >= FUGA_CHARGE && (pd.getBoolean(FUGA_PENDING) || timeUp)) {
+                // the chant is over: "...ga!"
+                pd.remove(FUGA_PENDING);
+                com.katanaslendarias.compat.GodWandCompat.fugaFire(sp, fugaTarget(sp));
+            } else {
+                // keep the drawn arrow waiting for the player's click (God Wand would launch on its own)
+                com.katanaslendarias.compat.GodWandCompat.fugaHold(sp);
+            }
+        } else if (phase > 0 && !pd.getBoolean(FUGA_FIRED)) {
+            pd.putBoolean(FUGA_FIRED, true);
+            pd.remove(AIM);
+            pd.remove(FUGA_PENDING);
+            sync(sp);
+            ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+            if (patch != null) {
+                patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) KLAnimations.GW_FUGA_FIRE, 0.0F);
+            }
+        } else if (phase < 0 && (pd.getBoolean(FUGA_FIRED) || now - pd.getLong(FUGA_AT) > 20)) {
+            pd.remove(FUGA);
+            pd.remove(FUGA_FIRED);
+            pd.remove(FUGA_PENDING);
+            if (aiming(sp)) {
+                pd.remove(AIM);
+                sync(sp);
+            }
+        }
     }
 
     /** rising, hovering while aiming, staying up during the ultimate and the automatic release */
@@ -260,6 +367,9 @@ public final class KLUltimates {
             return;
         }
         CompoundTag pd = sp.getPersistentData();
+        if (pd.getBoolean(FUGA)) {
+            fugaTick(sp, pd);
+        }
         if (!pd.getBoolean(HOVER)) {
             return;
         }
@@ -297,25 +407,25 @@ public final class KLUltimates {
     // ------------------------------------------------------------------ helpers
 
     @Nullable
-    private static ServerLevel server(LivingEntity e) {
+    static ServerLevel server(LivingEntity e) {
         return e.level() instanceof ServerLevel s ? s : null;
     }
 
-    private static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme t, int life) {
+    static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme t, int life) {
         KLNetwork.fx(level, kind, pos, vec, a, b, t, life);
     }
 
-    private static final int WHITE = 4, BLACK = 5, FIRE = 6, NIGHT = 7;
+    static final int WHITE = 4, BLACK = 5, FIRE = 6, NIGHT = 7;
 
-    private static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
+    static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
         KLNetwork.fx(level, kind, pos, vec, a, b, palette, life);
     }
 
-    private static void play(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+    static void play(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
         level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch);
     }
 
-    private static Vec3 ground(ServerLevel level, double x, double z) {
+    static Vec3 ground(ServerLevel level, double x, double z) {
         return new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)), z);
     }
 
@@ -325,11 +435,11 @@ public final class KLUltimates {
         return e.level() instanceof ServerLevel s ? ground(s, p.x, p.z) : p;
     }
 
-    private static List<LivingEntity> enemies(LivingEntity e, Vec3 c, double r) {
+    static List<LivingEntity> enemies(LivingEntity e, Vec3 c, double r) {
         return KLEffects.enemiesAround(e, c, r);
     }
 
-    private static void blast(LivingEntity e, Vec3 c, double radius, float mult, double knock) {
+    static void blast(LivingEntity e, Vec3 c, double radius, float mult, double knock) {
         for (LivingEntity hit : KLEffects.damageArea(e, c, radius, mult)) {
             Vec3 push = hit.position().subtract(c);
             push = push.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 0) : push.normalize().scale(knock);
@@ -621,6 +731,7 @@ public final class KLUltimates {
 
     /** 54-70 s: impact, the explosion dome, a pillar of fire and rings of flame */
     public static void aurumNuke(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.AURUM, 10, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -753,6 +864,7 @@ public final class KLUltimates {
     }
 
     public static void crimsonFinale(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.CRIMSON, 7, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -891,6 +1003,7 @@ public final class KLUltimates {
 
     /** the thunder spear: a horizontal lance of lightning tearing through everything ahead */
     public static void stormSpear(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.STORM, 8, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -982,6 +1095,7 @@ public final class KLUltimates {
     }
 
     public static void voidSupernova(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.VOID, 11, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1057,6 +1171,7 @@ public final class KLUltimates {
     }
 
     public static void purpleFire(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.PURPLE, 10, 3.0F, 4, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1106,6 +1221,7 @@ public final class KLUltimates {
     }
 
     public static void atomicDetonate(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.ATOMIC, 13, 3.0F, 0, true);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1163,6 +1279,7 @@ public final class KLUltimates {
     }
 
     public static void frostEnd(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.FROST, 9, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1223,6 +1340,7 @@ public final class KLUltimates {
     }
 
     public static void infernoEnd(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.INFERNO, 10, 3.0F, 14, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1288,6 +1406,7 @@ public final class KLUltimates {
     }
 
     public static void silentEnd(LivingEntityPatch<?> patch) {
+        KLNewUlts.devastate(patch, Theme.SILENT, 8, 3.0F, 0, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1305,117 +1424,5 @@ public final class KLUltimates {
         }
         play(level, c, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.8F);
         play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
-    }
-
-    // ================================================================== GRAVITY / TERRA / DOMINION (own versions without God Wand)
-    public static void newStart(LivingEntityPatch<?> patch, Theme t) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 c = focus(e);
-        fx(level, TINT, e.position(), UP, 0.3F, 0, t == Theme.GRAVITY ? NIGHT : t.palette(), 150);
-        fx(level, AURA, e.position(), UP, 1.4F, 0, t, 120);
-        fx(level, RING, c.add(0, 0.2, 0), UP, 10.0F, 0, t, 30);
-        if (t == Theme.GRAVITY) {
-            fx(level, BLACK_HOLE, c.add(0, 2, 0), Vec3.ZERO, 3.0F, 0, t, 110);
-        }
-        play(level, c, SoundEvents.BEACON_ACTIVATE, 3.0F, 0.6F);
-    }
-
-    public static void newPulse(LivingEntityPatch<?> patch, Theme t, int i) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 c = focus(e);
-        if (t == Theme.GRAVITY) {
-            for (LivingEntity x : enemies(e, c, 16)) {
-                Vec3 pull = c.subtract(x.position()).normalize().scale(0.6);
-                x.setDeltaMovement(pull.x, 0.12, pull.z);
-                x.hurtMarked = true;
-            }
-            fx(level, RING, c.add(0, 2, 0), UP, 9.0F - i * 0.6F, 0, t, 10);
-        } else if (t == Theme.TERRA) {
-            double r = 3.0 + i * 1.2;
-            for (int k = 0; k < 8; k++) {
-                double a = k * Math.PI / 4 + i * 0.3;
-                Vec3 at = ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
-                fx(level, PILLAR, at.add(0, -1, 0), UP, 4.0F, 0.8F, t, 18);
-            }
-            fx(level, SHAKE, c, UP, 1.2F, 0, t, 0);
-            for (LivingEntity x : enemies(e, c, r + 1)) {
-                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.3F);
-                x.setDeltaMovement(x.getDeltaMovement().x, 0.5, x.getDeltaMovement().z);
-                x.hurtMarked = true;
-            }
-            play(level, c, SoundEvents.DRIPSTONE_BLOCK_BREAK, 2.0F, 0.5F);
-        } else if (t == Theme.WIND) {
-            fx(level, SPIRAL, c, UP, 4.0F + i * 0.3F, 0, t, 12);
-            for (LivingEntity x : enemies(e, c, 12)) {
-                Vec3 to = c.subtract(x.position());
-                Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.5).add(to.normalize().scale(0.25));
-                x.setDeltaMovement(swirl.x, 0.35, swirl.z);
-                x.hurtMarked = true;
-                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.2F);
-            }
-            play(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.5F, 0.6F + i * 0.05F);
-        } else if (t == Theme.TIDE) {
-            fx(level, RING, c.add(0, 0.3, 0), UP, 4.0F + (i % 4) * 3.0F, 0, t, 16);
-            fx(level, SPARKS, c.add(0, 1, 0), UP, 30, 0.9F, t, 14);
-            for (LivingEntity x : enemies(e, c, 12)) {
-                Vec3 push = x.position().subtract(c).normalize().scale(i % 2 == 0 ? 0.6 : -0.6);
-                x.setDeltaMovement(push.x, 0.2, push.z);
-                x.hurtMarked = true;
-                x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
-                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.25F);
-            }
-            play(level, c, SoundEvents.GENERIC_SPLASH, 2.0F, 0.6F);
-        } else if (t == Theme.TITAN) {
-            double a = i * 1.7;
-            Vec3 at = ground(level, c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4);
-            Vec3 sky = at.add(0, 30, 6);
-            fx(level, SUN, sky, at, 1.2F, 0.9F, t, 9);
-            KLPowers.later(level, 8, () -> {
-                fx(level, DOME, at, UP, 4.0F, 0, t, 14);
-                fx(level, SHAKE, at, UP, 1.0F, 0, t, 0);
-                for (LivingEntity x : enemies(e, at, 4)) {
-                    KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.7F);
-                }
-                play(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.6F);
-            });
-        } else {
-            double a = i * 2.39996;
-            Vec3 from = e.position().add(Math.cos(a) * 3, 5 + (i % 3), Math.sin(a) * 3);
-            Vec3 at = c.add(Math.cos(a * 1.3) * 1.5, 0, Math.sin(a * 1.3) * 1.5);
-            fx(level, SUN, from, at, 0.7F, 0.9F, t, 8);
-            KLPowers.later(level, 7, () -> {
-                fx(level, DOME, at, UP, 3.0F, 0, t, 12);
-                for (LivingEntity x : enemies(e, at, 3)) {
-                    KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.5F);
-                }
-                play(level, at, SoundEvents.STONE_BREAK, 2.0F, 0.6F);
-            });
-        }
-    }
-
-    public static void newEnd(LivingEntityPatch<?> patch, Theme t) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 c = focus(e);
-        fx(level, DOME, c, UP, 14.0F, 0, t, 30);
-        fx(level, PILLAR, c, UP, 40.0F, 3.0F, t, 36);
-        fx(level, RING, c.add(0, 0.3, 0), UP, 20.0F, 0, t, 24);
-        fx(level, SPARKS, c.add(0, 2, 0), UP, 120, 1.6F, t, 26);
-        fx(level, FLASH, c, UP, 0.6F, 0, t, 0);
-        fx(level, SHAKE, c, UP, 3.5F, 0, t, 0);
-        blast(e, c, 14, 4.5F, t == Theme.GRAVITY ? -0.5 : 1.6);
-        play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.5F);
-        play(level, c, t == Theme.GRAVITY ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.MACE_SMASH_GROUND_HEAVY, 3.0F, 0.6F);
     }
 }

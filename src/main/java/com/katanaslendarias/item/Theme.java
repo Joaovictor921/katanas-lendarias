@@ -22,7 +22,10 @@ public enum Theme {
     DOMINION(new Vector3f(0.95F, 0.75F, 0.35F), new Vector3f(0.4F, 0.9F, 0.6F)),
     WIND(new Vector3f(0.7F, 1.0F, 0.85F), new Vector3f(0.95F, 1.0F, 0.98F)),
     TIDE(new Vector3f(0.15F, 0.55F, 0.95F), new Vector3f(0.6F, 0.95F, 1.0F)),
-    TITAN(new Vector3f(0.6F, 0.58F, 0.55F), new Vector3f(1.0F, 0.55F, 0.2F));
+    TITAN(new Vector3f(0.6F, 0.58F, 0.55F), new Vector3f(1.0F, 0.55F, 0.2F)),
+    SHADOW(new Vector3f(0.35F, 0.2F, 0.55F), new Vector3f(0.05F, 0.0F, 0.1F)),
+    NATURE(new Vector3f(0.35F, 0.85F, 0.3F), new Vector3f(0.55F, 0.35F, 0.15F)),
+    DRAGON(new Vector3f(1.0F, 0.4F, 0.08F), new Vector3f(1.0F, 0.85F, 0.3F));
 
     public final Vector3f primary;
     public final Vector3f secondary;
@@ -61,6 +64,9 @@ public enum Theme {
             case WIND -> KLItems.WIND_KATANA.get();
             case TIDE -> KLItems.TIDE_KATANA.get();
             case TITAN -> KLItems.TITAN_KATANA.get();
+            case SHADOW -> KLItems.SHADOW_KATANA.get();
+            case NATURE -> KLItems.NATURE_KATANA.get();
+            case DRAGON -> KLItems.DRAGON_KATANA.get();
         };
     }
 

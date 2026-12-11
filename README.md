@@ -68,3 +68,9 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 - **Katana do Vento**: Rajada Cortante (B), Corrente Ascendente (N), ultimate Tufão.
 - **Katana da Maré**: Jato d'Água (B), Maré Curativa (N), ultimate Maremoto.
 - **Katana do Titã**: Rocha Arremessada (B), Pisada do Titã (N), ultimate Canhão de Pedra (do God Wand; versão própria sem ele).
+
+## Novidades da 1.0.0
+- **Novas katanas**: **Sombras** (★★: Golpe Sombrio, Manto Sombrio, ultimate Noite Eterna), **Floresta** (★: Raízes, Florescer, ultimate Fúria da Floresta, que faz nascer uma árvore gigante) e **Dragão** (★★★: Sopro do Dragão, Asas do Dragão, ultimate Fúria do Dragão).
+- **Ultimates únicas**: Vento (Tufão), Maré (Maremoto), Titã (Canhão do Titã) e as versões próprias de Singularidade, Terremoto e Domínio foram refeitas, cada uma com animação e efeitos próprios. As ultimates próprias antigas ficaram mais fortes.
+- **Destruição de terreno**: poderes e ultimates abrem crateras, arrancam blocos, congelam (Glacial), queimam (Infernal/Dragão) ou cobrem de musgo (Floresta). Segue a regra `mobGriefing`; baús e blocos com conteúdo nunca são destruídos.
+- **Fuga (God Wand)**: o personagem fala o "Fu…" inteiro carregando o arco; depois segura o arco enquanto você mira, e o clique esquerdo solta o "…ga!" no alvo.
