@@ -9,6 +9,16 @@ Addon para **Epic Fight** (NeoForge **1.21.1**) com quatro katanas lendárias em
 | Tempestade | Mil Cortes da Tempestade | Ira do Trovão |
 | Eclipse do Vazio | Eclipse do Vazio | Colapso Estelar |
 
+## Controles
+| Tecla | Ação |
+|---|---|
+| X | Dash |
+| B | Poder 1 |
+| N | Poder 2 |
+| V | Ultimate |
+
+Os botões aparecem no canto inferior esquerdo (estilo Vanguard), com recarga e tecla. Funciona junto com o mod Vanguard.
+
 ## Requisitos
 - Minecraft 1.21.1 + NeoForge 21.1.x
 - Epic Fight 21.17+ (NeoForge 1.21.1)
@@ -18,7 +28,7 @@ Addon para **Epic Fight** (NeoForge **1.21.1**) com quatro katanas lendárias em
 - Ultimate: a barra acima da hotbar enche ao acertar inimigos; aperte **V** quando estiver cheia (no criativo está sempre disponível).
 
 ## Compilar
-Coloque o jar do Epic Fight (`epic-fight-21.17.3.1-mc1.21.1-neoforge.jar`, do Modrinth/CurseForge) em `libs/epicfight.jar` e rode `./gradlew build`.
+Coloque em `libs/` os jars `epicfight.jar` (Epic Fight 21.17.3.1) e `godwand.jar` (God Wand 1.8.4, só para compilar a integração opcional) e rode `./gradlew build`. Opcionalmente `libs/vanguard.jar` para testar junto com o Vanguard.
 
 ## Integração opcional com God Wand
 Se o mod **God Wand** (de HyIsNoob) estiver instalado, as ultimates passam a usar as habilidades dele pela API pública (código MIT):

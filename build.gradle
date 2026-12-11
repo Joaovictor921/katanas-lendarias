@@ -139,6 +139,8 @@ dependencies {
     // optional: God Wand (MIT API) powers some ultimates when installed
     compileOnly files("libs/godwand.jar")
     localRuntime files("libs/godwand.jar")
+    // dev only: test side by side with Vanguard
+    localRuntime files("libs/vanguard.jar")
 
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")

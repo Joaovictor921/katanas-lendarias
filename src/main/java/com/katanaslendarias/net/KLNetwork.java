@@ -17,6 +17,14 @@ public final class KLNetwork {
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.fx.FxClient.spawn(payload)));
         registrar.playToClient(UltPayloads.Sync.TYPE, UltPayloads.Sync.CODEC,
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.setCharge(payload.charge())));
+        registrar.playToClient(PowerPayloads.Cooldown.TYPE, PowerPayloads.Cooldown.CODEC,
+            (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.cooldown(payload.slot(), payload.left(), payload.total())));
+        registrar.playToServer(PowerPayloads.Request.TYPE, PowerPayloads.Request.CODEC,
+            (payload, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.katanaslendarias.combat.KLPowers.use(sp, payload.slot());
+                }
+            }));
         registrar.playToServer(UltPayloads.Request.TYPE, UltPayloads.Request.CODEC,
             (payload, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {

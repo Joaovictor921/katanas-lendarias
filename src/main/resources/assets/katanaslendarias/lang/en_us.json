@@ -31,5 +31,8 @@
   "item.katanaslendarias.aurum_katana.ult": "Judgement of the Golden King",
   "item.katanaslendarias.crimson_katana.ult": "Blood Moon",
   "item.katanaslendarias.storm_katana.ult": "Wrath of Thunder",
-  "item.katanaslendarias.void_katana.ult": "Stellar Collapse"
+  "item.katanaslendarias.void_katana.ult": "Stellar Collapse",
+  "key.katanaslendarias.dash": "Katana Dash",
+  "key.katanaslendarias.power_a": "Katana Power 1",
+  "key.katanaslendarias.power_b": "Katana Power 2"
 }

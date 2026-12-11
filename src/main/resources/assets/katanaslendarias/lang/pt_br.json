@@ -31,5 +31,8 @@
   "item.katanaslendarias.aurum_katana.ult": "Julgamento do Rei Dourado",
   "item.katanaslendarias.crimson_katana.ult": "Lua de Sangue",
   "item.katanaslendarias.storm_katana.ult": "Ira do Trovão",
-  "item.katanaslendarias.void_katana.ult": "Colapso Estelar"
+  "item.katanaslendarias.void_katana.ult": "Colapso Estelar",
+  "key.katanaslendarias.dash": "Dash da Katana",
+  "key.katanaslendarias.power_a": "Poder 1 da Katana",
+  "key.katanaslendarias.power_b": "Poder 2 da Katana"
 }

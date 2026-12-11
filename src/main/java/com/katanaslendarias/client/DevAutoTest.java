@@ -83,7 +83,7 @@ public final class DevAutoTest {
             cmd("gamerule doDaylightCycle false");
             cmd("gamerule doMobSpawning false");
             cmd("tp @s ~ ~ ~ 0 0");
-            Minecraft.getInstance().options.hideGui = true;
+            Minecraft.getInstance().options.hideGui = false;
         });
         at(20, () -> {
             LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(Minecraft.getInstance().player, LocalPlayerPatch.class);
@@ -93,14 +93,7 @@ public final class DevAutoTest {
         });
         int t = 30;
         String[] katanas = {"aurum_katana", "crimson_katana", "storm_katana", "void_katana"};
-        int[][] shots = {
-            {40, 120, 200, 250, 320, 400, 480},
-            {60, 160, 206, 240},
-            {32, 95, 110},
-            {60, 200, 350, 370, 400}};
-        int[] lengths = {540, 308, 164, 422};
-        for (int ki = 0; ki < katanas.length; ki++) {
-            String k = katanas[ki];
+        for (String k : katanas) {
             final int base = t;
             at(base, () -> {
                 cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + k);
@@ -108,15 +101,18 @@ public final class DevAutoTest {
                 dummies();
                 camera(CameraType.THIRD_PERSON_BACK);
             });
-            at(base + 15, () -> {
-                Minecraft mc = Minecraft.getInstance();
-                MinecraftServer server = mc.getSingleplayerServer();
-                server.execute(() -> com.katanaslendarias.combat.KLUltimates.tryUltimate(server.getPlayerList().getPlayer(mc.player.getUUID())));
-            });
-            for (int sh : shots[ki]) {
-                at(base + 15 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
+            int[][] plan = {{15, 0}, {45, 1}, {85, 2}};
+            for (int[] st : plan) {
+                final int slot = st[1];
+                at(base + st[0], () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> com.katanaslendarias.combat.KLPowers.use(server.getPlayerList().getPlayer(mc.player.getUUID()), slot));
+                });
+                at(base + st[0] + 7, () -> shot(k + "_power" + slot + "_a"));
+                at(base + st[0] + 18, () -> shot(k + "_power" + slot + "_b"));
             }
-            t = base + 15 + lengths[ki] + 20;
+            t = base + 120;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }
