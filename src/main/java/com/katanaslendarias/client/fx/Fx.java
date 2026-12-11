@@ -751,4 +751,281 @@ public abstract class Fx {
             glow(b, c, left, up, this.radius * 0.35F, this.core, fade * 0.8F);
         }
     }
+
+    // ================================================================ a solid 3D moon / meteor / boulder that falls
+    static final class Moon extends Fx {
+        final Vec3 to;
+        final float radius, travel;
+        final int style;
+        final double[][] craters;
+
+        Moon(Vec3 pos, Vec3 to, float radius, float travel, int theme, int life) {
+            super(pos, theme, life);
+            this.to = to.lengthSqr() < 1.0E-6 ? null : to;
+            this.radius = radius;
+            this.travel = travel <= 0 ? 0 : Math.min(1, travel);
+            int t = Math.floorMod(theme, PALETTE.length);
+            this.style = t == 24 || t == 4 || t == 12 ? 0 : (t == 6 || t == 11 || t == 21) ? 1 : 2;
+            RandomSource r = RandomSource.create(7L + theme);
+            this.craters = new double[22][];
+            for (int i = 0; i < this.craters.length; i++) {
+                double z = r.nextDouble() * 2 - 1;
+                double a = r.nextDouble() * Math.PI * 2;
+                double q = Math.sqrt(1 - z * z);
+                this.craters[i] = new double[] {q * Math.cos(a), z, q * Math.sin(a), 0.12 + r.nextDouble() * 0.28};
+            }
+        }
+
+        @Override
+        boolean hasAlpha() {
+            return true;
+        }
+
+        Vec3 centre(float age) {
+            if (this.to == null || this.travel <= 0) {
+                return this.pos;
+            }
+            float k = Mth.clamp(age / (this.life * this.travel), 0, 1);
+            return this.pos.add(this.to.subtract(this.pos).scale(k * k));
+        }
+
+        /** surface brightness / colour at unit direction d */
+        float[] shade(double x, double y, double z, double light) {
+            double crater = 0;
+            for (double[] c : this.craters) {
+                double dot = x * c[0] + y * c[1] + z * c[2];
+                double ang = Math.acos(Mth.clamp(dot, -1, 1));
+                if (ang < c[3]) {
+                    double t = ang / c[3];
+                    crater += t > 0.8 ? 0.18 : -0.22 * (1 - t);
+                }
+            }
+            double n = Math.sin(x * 9.1 + y * 3.7) * Math.cos(z * 7.3 - y * 5.1) * 0.06;
+            double v = Mth.clamp(0.25 + light * 0.75 + crater + n, 0.05, 1.1);
+            return switch (this.style) {
+                case 0 -> new float[] {(float) (v * 0.86), (float) (v * 0.88), (float) (v * 0.95)};
+                case 1 -> {
+                    double glowLines = Math.max(0, Math.sin(x * 13 + y * 11) * Math.sin(z * 12 - x * 7)) > 0.85 ? 1 : 0;
+                    double hot = Math.max(glowLines, crater < -0.05 ? 0.8 : 0);
+                    yield new float[] {(float) Math.min(1, v * 0.35 + hot), (float) Math.min(1, v * 0.22 + hot * 0.45), (float) (v * 0.15)};
+                }
+                default -> new float[] {(float) (v * 0.62), (float) (v * 0.55), (float) (v * 0.47)};
+            };
+        }
+
+        @Override
+        void alpha(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float fade = Mth.clamp((this.life - age) / 8F, 0, 1);
+            float appear = Mth.clamp(age / 6F, 0, 1);
+            Vec3 c = this.centre(age).subtract(cam);
+            double r = this.radius * (0.4 + 0.6 * appear);
+            double spin = age * 0.01;
+            Vec3 sun = new Vec3(0.45, 0.8, 0.35).normalize();
+            int lat = 22, lon = 44;
+            for (int i = 0; i < lat; i++) {
+                double t0 = Math.PI * i / lat - Math.PI / 2, t1 = Math.PI * (i + 1) / lat - Math.PI / 2;
+                for (int j = 0; j < lon; j++) {
+                    double p0 = Math.PI * 2 * j / lon + spin, p1 = Math.PI * 2 * (j + 1) / lon + spin;
+                    double[][] d = {
+                        {Math.cos(t0) * Math.cos(p0), Math.sin(t0), Math.cos(t0) * Math.sin(p0)},
+                        {Math.cos(t0) * Math.cos(p1), Math.sin(t0), Math.cos(t0) * Math.sin(p1)},
+                        {Math.cos(t1) * Math.cos(p1), Math.sin(t1), Math.cos(t1) * Math.sin(p1)},
+                        {Math.cos(t1) * Math.cos(p0), Math.sin(t1), Math.cos(t1) * Math.sin(p0)}};
+                    double mx = (d[0][0] + d[2][0]) / 2, my = (d[0][1] + d[2][1]) / 2, mz = (d[0][2] + d[2][2]) / 2;
+                    Vec3 mid = c.add(mx * r, my * r, mz * r);
+                    // only faces turned to the camera (the sphere is convex)
+                    if (mx * -mid.x + my * -mid.y + mz * -mid.z <= 0) {
+                        continue;
+                    }
+                    for (double[] q : d) {
+                        double light = Math.max(0, q[0] * sun.x + q[1] * sun.y + q[2] * sun.z);
+                        float[] col = this.shade(q[0] - Math.cos(spin) * 0, q[1], q[2], light);
+                        v(b, c.x + q[0] * r, c.y + q[1] * r, c.z + q[2] * r, col, fade);
+                    }
+                }
+            }
+        }
+
+        @Override
+        void add(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float fade = Mth.clamp((this.life - age) / 8F, 0, 1);
+            Vec3 p = this.centre(age);
+            Vec3 c = p.subtract(cam);
+            float r = this.radius;
+            if (this.style == 0) {
+                glow(b, c, left, up, r * 1.6F, this.mid, 0.25F * fade);
+            } else {
+                glow(b, c, left, up, r * 1.9F, this.mid, 0.5F * fade);
+                glow(b, c, left, up, r * 1.3F, this.core, 0.35F * fade);
+            }
+            if (this.to != null && this.travel > 0 && age < this.life * this.travel) {
+                Vec3 back = this.pos.subtract(p);
+                if (back.lengthSqr() > 1.0E-4) {
+                    line(b, c, c.add(back.normalize().scale(r * 5)), r * 1.1F, this.core, this.mid, 0.7F * fade, 0);
+                }
+            }
+        }
+    }
+
+    // ================================================================ a tsunami wave rolling from pos to `to`
+    static final class Wave extends Fx {
+        final Vec3 to;
+        final float halfWidth, height;
+
+        Wave(Vec3 pos, Vec3 to, float halfWidth, float height, int theme, int life) {
+            super(pos, theme, life);
+            this.to = to;
+            this.halfWidth = halfWidth;
+            this.height = height;
+        }
+
+        @Override
+        boolean hasAlpha() {
+            return true;
+        }
+
+        private static Vec3 bez(double s, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3) {
+            double u = 1 - s;
+            return p0.scale(u * u * u).add(p1.scale(3 * u * u * s)).add(p2.scale(3 * u * s * s)).add(p3.scale(s * s * s));
+        }
+
+        @Override
+        void alpha(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float k = Mth.clamp(age / (this.life * 0.85F), 0, 1);
+            float crash = Mth.clamp((age - this.life * 0.85F) / (this.life * 0.15F), 0, 1);
+            float rise = Mth.clamp(age / 12F, 0, 1);
+            float fade = 1 - crash;
+            Vec3 dir = new Vec3(this.to.x - this.pos.x, 0, this.to.z - this.pos.z);
+            if (dir.lengthSqr() < 1.0E-4) {
+                return;
+            }
+            dir = dir.normalize();
+            Vec3 side = new Vec3(-dir.z, 0, dir.x);
+            Vec3 base = this.pos.add(this.to.subtract(this.pos).scale(k)).subtract(cam);
+            float[] deep = {0.05F, 0.22F, 0.55F};
+            float[] water = {0.15F, 0.5F, 0.85F};
+            float[] foam = {0.92F, 0.97F, 1.0F};
+            int ws = 28, ps = 14;
+            for (int i = 0; i < ws; i++) {
+                double w0 = i / (double) ws, w1 = (i + 1) / (double) ws;
+                for (int j = 0; j < ps; j++) {
+                    double s0 = j / (double) ps, s1 = (j + 1) / (double) ps;
+                    Vec3[] q = {pt(base, dir, side, w0, s0, age, rise, crash), pt(base, dir, side, w1, s0, age, rise, crash),
+                        pt(base, dir, side, w1, s1, age, rise, crash), pt(base, dir, side, w0, s1, age, rise, crash)};
+                    float[] c0 = s0 > 0.8 ? foam : s0 > 0.4 ? water : deep;
+                    float[] c1 = s1 > 0.8 ? foam : s1 > 0.4 ? water : deep;
+                    v(b, q[0], c0, 0.82F * fade);
+                    v(b, q[1], c0, 0.82F * fade);
+                    v(b, q[2], c1, 0.82F * fade);
+                    v(b, q[3], c1, 0.82F * fade);
+                }
+            }
+        }
+
+        private Vec3 pt(Vec3 base, Vec3 dir, Vec3 side, double w, double s, float age, float rise, float crash) {
+            double taper = Math.sin(Math.PI * w);
+            double h = this.height * rise * (0.25 + 0.75 * taper) * (1 + 0.08 * Math.sin(w * 17 + age * 0.3)) * (1 - crash * 0.85);
+            Vec3 p0 = new Vec3(-1.3 * h, 0, 0), p1 = new Vec3(-0.35 * h, 0.15 * h, 0), p2 = new Vec3(-0.25 * h, 1.15 * h, 0);
+            Vec3 p3 = new Vec3((0.45 + crash * 0.6) * h, (0.75 - crash * 0.6) * h, 0);
+            Vec3 cs = bez(s, p0, p1, p2, p3);
+            return base.add(dir.scale(cs.x)).add(0, cs.y, 0).add(side.scale((w - 0.5) * 2 * this.halfWidth));
+        }
+
+        @Override
+        void add(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float k = Mth.clamp(age / (this.life * 0.85F), 0, 1);
+            float crash = Mth.clamp((age - this.life * 0.85F) / (this.life * 0.15F), 0, 1);
+            Vec3 dir = new Vec3(this.to.x - this.pos.x, 0, this.to.z - this.pos.z);
+            if (dir.lengthSqr() < 1.0E-4) {
+                return;
+            }
+            dir = dir.normalize();
+            Vec3 side = new Vec3(-dir.z, 0, dir.x);
+            Vec3 base = this.pos.add(this.to.subtract(this.pos).scale(k)).subtract(cam);
+            float rise = Mth.clamp(age / 12F, 0, 1);
+            // spray on the crest
+            for (int i = 0; i < 40; i++) {
+                double w = (i + 0.5) / 40.0;
+                Vec3 crest = pt(base, dir, side, w, 1.0, age, rise, crash);
+                double ph = ((age * 0.08) + i * 0.37) % 1.0;
+                Vec3 sp = crest.add(dir.scale(ph * 2.5)).add(0, ph * 1.5 - ph * ph * 2, 0);
+                line(b, sp, sp.add(dir.scale(0.6)).add(0, 0.3, 0), 0.25F, this.core, this.mid, (float) (1 - ph) * 0.8F * (1 - crash), 0);
+            }
+        }
+    }
+
+    // ================================================================ a huge tornado funnel
+    static final class Tornado extends Fx {
+        final float height, topRadius;
+
+        Tornado(Vec3 pos, float height, float topRadius, int theme, int life) {
+            super(pos, theme, life);
+            this.height = height;
+            this.topRadius = topRadius;
+        }
+
+        @Override
+        boolean hasAlpha() {
+            return true;
+        }
+
+        double radius(double y) {
+            double t = y / this.height;
+            return 1.0 + (this.topRadius - 1.0) * Math.pow(t, 1.7);
+        }
+
+        @Override
+        void alpha(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float grow = Mth.clamp(age / 20F, 0, 1);
+            float fade = Mth.clamp((this.life - age) / 15F, 0, 1);
+            Vec3 c = this.pos.subtract(cam);
+            int rings = 44;
+            double h = this.height * grow;
+            for (int band = 0; band < 6; band++) {
+                for (int i = 0; i < rings; i++) {
+                    double y0 = h * i / rings, y1 = h * (i + 1) / rings;
+                    double sway0 = Math.sin(y0 * 0.08 + age * 0.05) * y0 * 0.08, sway1 = Math.sin(y1 * 0.08 + age * 0.05) * y1 * 0.08;
+                    double a0 = band * Math.PI / 3 + age * 0.35 - y0 * 0.12, a1 = band * Math.PI / 3 + age * 0.35 - y1 * 0.12;
+                    double width = 0.85;
+                    double r0 = this.radius(y0), r1 = this.radius(y1);
+                    Vec3 q0 = c.add(Math.cos(a0) * r0 + sway0, y0, Math.sin(a0) * r0);
+                    Vec3 q1 = c.add(Math.cos(a0 + width) * r0 + sway0, y0, Math.sin(a0 + width) * r0);
+                    Vec3 q2 = c.add(Math.cos(a1 + width) * r1 + sway1, y1, Math.sin(a1 + width) * r1);
+                    Vec3 q3 = c.add(Math.cos(a1) * r1 + sway1, y1, Math.sin(a1) * r1);
+                    float shade = 0.55F + 0.25F * (band % 3) / 2F;
+                    float[] col = {shade * 0.9F, shade * 0.93F, shade};
+                    float al = (0.45F + 0.25F * (float) (i % 5) / 4F) * fade;
+                    v(b, q0, col, al);
+                    v(b, q1, col, al);
+                    v(b, q2, col, al);
+                    v(b, q3, col, al);
+                }
+            }
+            // dark storm cloud on top
+            disc(b, c.add(0, h, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), this.topRadius * 1.8, new float[] {0.25F, 0.27F, 0.32F}, 0.75F * fade, 48);
+        }
+
+        @Override
+        void add(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
+            float age = this.age + partial;
+            float fade = Mth.clamp((this.life - age) / 15F, 0, 1);
+            Vec3 c = this.pos.subtract(cam);
+            double h = this.height * Mth.clamp(age / 20F, 0, 1);
+            for (int i = 0; i < 60; i++) {
+                double ph = ((age * 0.02) + i * 0.0173) % 1.0;
+                double y = h * ph;
+                double ang = i * 2.399 + age * 0.5;
+                double r = this.radius(y) * 1.15;
+                Vec3 p0 = c.add(Math.cos(ang) * r, y, Math.sin(ang) * r);
+                Vec3 p1 = c.add(Math.cos(ang + 0.5) * r, y + 0.8, Math.sin(ang + 0.5) * r);
+                line(b, p0, p1, 0.15F, this.core, this.mid, 0.5F * fade, 0);
+            }
+            ring(b, c.add(0, 0.1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), 4.0 + Math.sin(age * 0.3), 1.0, this.halo, this.mid, 0.6F * fade, 40);
+        }
+    }
 }

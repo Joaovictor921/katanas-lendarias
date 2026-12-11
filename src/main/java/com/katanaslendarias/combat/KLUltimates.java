@@ -1291,7 +1291,9 @@ public final class KLUltimates {
         for (int k = 0; k < 6; k++) {
             double a = k * Math.PI / 3 + i * 0.45;
             Vec3 at = ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
-            fx(level, PILLAR, at.add(0, -1, 0), UP, 4.0F + i * 0.5F, 0.6F, Theme.FROST, 40);
+            fx(level, PILLAR, at.add(0, -1, 0), UP, 4.0F + i * 0.5F, 0.6F, Theme.FROST, 16);
+            KLTerrain.spike(level, at, 2 + i / 3, net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.BLUE_ICE.defaultBlockState());
         }
         for (LivingEntity t : enemies(e, c, r + 1.5)) {
             KLEffects.hurt(e, t, KLEffects.baseDamage(e) * 0.25F);
@@ -1348,7 +1350,7 @@ public final class KLUltimates {
         double r = 2.0 + (i * 1.7) % 7.0;
         Vec3 at = ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
         Vec3 sky = at.add(-12 + (i % 3) * 6, 40, -10);
-        fx(level, SUN, sky, at, 0.9F, 0.9F, Theme.INFERNO, 10);
+        fx(level, MOON, sky, at, 1.4F, 0.9F, Theme.INFERNO, 10);
         fx(level, STREAK, sky, at, 0.6F, 0, Theme.INFERNO, 12);
         KLPowers.later(level, 9, () -> {
             fx(level, DOME, at, UP, 5.0F, 0, Theme.INFERNO, 18);
@@ -1371,7 +1373,7 @@ public final class KLUltimates {
         }
         Vec3 c = focus(e);
         Vec3 sky = c.add(-20, 60, -14);
-        fx(level, SUN, sky, c, 3.5F, 0.6F, Theme.INFERNO, 14);
+        fx(level, MOON, sky, c, 5.0F, 0.95F, Theme.INFERNO, 15);
         KLPowers.later(level, 14, () -> {
             fx(level, TINT, c, UP, 0.9F, 0, FIRE, 8);
             fx(level, DOME, c, UP, 18.0F, 0, Theme.INFERNO, 36);

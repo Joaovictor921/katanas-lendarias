@@ -108,11 +108,11 @@ public final class DevAutoTest {
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
-        String[] katanas = {"dragon_katana"};
+        String[] katanas = {"lunar_katana"};
         int idx = 0;
         for (String k : katanas) {
             final int base = t;
-            final int spot = 9000 + (idx++) * 400;
+            final int spot = 14000 + (idx++) * 400;
             at(base - 30, () -> cmd("spreadplayers " + spot + " " + spot + " 0 1 false @s"));
             final String item = k.contains("#") ? k.substring(0, k.indexOf('#')) : k;
             at(base, () -> {
@@ -151,7 +151,7 @@ public final class DevAutoTest {
                 });
             });
             for (int up = 150; up < 330; up += 5) {
-                at(base + up, () -> Minecraft.getInstance().player.setXRot(-40));
+                at(base + up, () -> Minecraft.getInstance().player.setXRot(-22));
             }
             at(base + 200, () -> {
                 Minecraft mc = Minecraft.getInstance();

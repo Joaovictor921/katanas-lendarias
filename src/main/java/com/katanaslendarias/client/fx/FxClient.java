@@ -76,6 +76,9 @@ public final class FxClient {
                 }
             }
             case FxPayload.SUN -> add(new Fx.Sun(p.pos(), p.vec(), p.a(), p.b(), t, life));
+            case FxPayload.MOON -> add(new Fx.Moon(p.pos(), p.vec(), p.a(), p.b(), t, life));
+            case FxPayload.WAVE -> add(new Fx.Wave(p.pos(), p.vec(), p.a(), p.b(), t, life));
+            case FxPayload.TORNADO -> add(new Fx.Tornado(p.pos(), p.a(), p.b(), t, life));
             case FxPayload.TINT -> {
                 if (mc.player != null && mc.player.position().distanceTo(p.pos()) < 64) {
                     tint = p.a();

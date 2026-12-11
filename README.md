@@ -79,3 +79,6 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 - **Novas katanas**: **Cristal** (★: Lanças de Cristal, Prisma, ultimate Catedral de Cristal), **Veneno** (★★: Poça Tóxica, Bote da Serpente, ultimate Hidra Venenosa) e **Lunar** (★★★: Feixe Lunar, Eclipse Lunar, ultimate Queda da Lua).
 - **Katana do Dragão**: na ultimate um dragão de verdade voa em círculo sobre o alvo cuspindo bolas de fogo.
 - **Fuga**: a explosão agora aparece sempre (a flecha cai a no máximo 90 blocos) e o efeito de carga não some mais.
+
+## Novidades da 1.2.0
+- **Ultimates literais**: a **lua de verdade** (3D, com crateras) cai do céu na Lunar, com uma explosão gigante e ondas de choque; uma **onda de tsunami** atravessa o campo na Maré; um **tornado** enorme arranca blocos e inimigos no Vento; **meteoros de rocha em brasa** caem na Infernal; a Titã arremessa uma **rocha gigante**; nascem **espinhos de gelo** reais na Glacial e de **ametista** na Cristal.

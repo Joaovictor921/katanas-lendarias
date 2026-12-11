@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * Follows the "mobGriefing" game rule, never touches containers/block entities or unbreakable blocks.
  */
 public final class KLTerrain {
-    private static final int MAX_BLOCKS = 6000;
+    private static final int MAX_BLOCKS = 12000;
 
     private KLTerrain() {
     }
@@ -31,15 +31,15 @@ public final class KLTerrain {
         if (!enabled(level) || r <= 0.5) {
             return;
         }
-        double radius = Math.min(r, 18.0);
+        double radius = Math.min(r, 26.0);
         if (radius <= 6.0) {
             carve(level, c, radius, t, 0.0, radius + 1);
             return;
         }
-        int shells = Mth.ceil(radius / 3.0);
+        int shells = Mth.ceil(radius / 2.0);
         for (int k = 0; k < shells; k++) {
-            final double from = k * 3.0;
-            final double to = from + 3.0;
+            final double from = k * 2.0;
+            final double to = from + 2.0;
             KLPowers.later(level, 1 + k, () -> carve(level, c, radius, t, from, to));
         }
     }
@@ -166,6 +166,24 @@ public final class KLTerrain {
         Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : away.normalize();
         fb.setDeltaMovement(dir.x * speed * 0.6, 0.6 + level.random.nextDouble() * speed * 0.6, dir.z * speed * 0.6);
         fb.hurtMarked = true;
+    }
+
+    /** a real spike of blocks growing out of the ground (only into air) */
+    public static void spike(ServerLevel level, Vec3 ground, int height, BlockState body, BlockState tip) {
+        if (!enabled(level)) {
+            return;
+        }
+        BlockPos base = BlockPos.containing(ground.x, ground.y, ground.z);
+        for (int y = 0; y < height; y++) {
+            BlockPos p = base.above(y);
+            if (!level.getBlockState(p).isAir()) {
+                if (y == 0) {
+                    continue;
+                }
+                return;
+            }
+            level.setBlock(p, y == height - 1 ? tip : body, Block.UPDATE_ALL);
+        }
     }
 
     /** rips up to n surface blocks around c and returns the debris (for telekinesis-style ultimates) */

@@ -26,7 +26,13 @@ public record FxPayload(int kind, Vec3 pos, Vec3 vec, float a, float b, int them
     public static final int TINT = 16;      // screen tint for nearby players, a=strength, life=ticks
     public static final int PORTAL_WALL = 17; // hundreds of sword portals filling the sky: pos=centre, vec=forward, a=radius
     public static final int SHATTER = 18;   // the screen cracks like glass (nearby players)
-    public static final int SPIRAL = 19;    // golden vortex: a=radius
+    public static final int SPIRAL = 19; // golden vortex: a=radius
+    /** solid 3D moon / meteor / boulder: pos=start, vec=end (or zero), a=radius, b=fraction of life spent falling */
+    public static final int MOON = 20;
+    /** tsunami wave: pos=start, vec=end, a=half width, b=height */
+    public static final int WAVE = 21;
+    /** tornado funnel: pos=base, a=height, b=top radius */
+    public static final int TORNADO = 22;
 
     public static final Type<FxPayload> TYPE = new Type<>(KatanasLendarias.id("fx"));
 
