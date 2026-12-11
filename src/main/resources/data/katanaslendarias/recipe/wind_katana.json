@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " AX",
+    "ACA",
+    "HA "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:wind_charge"
+    },
+    "C": {
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "H": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:wind_katana",
+    "count": 1
+  }
+}

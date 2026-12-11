@@ -43,10 +43,19 @@ As poses de conjuração foram adaptadas das animações do *God Wand: Animation
 - **Katana Infernal**: Bola de Fogo (B), Roda de Chamas (N), ultimate Chuva de Meteoros.
 - **Katana do Portão Silencioso**: Disparo do Portão (B), Passo Silencioso (N), ultimate Portão Silencioso (do God Wand quando instalado; versão própria sem ele).
 
-## Como forjar
-Ao entrar no mundo pela primeira vez você recebe o livro **Katanas Lendárias** com as receitas.
-- **Com o Vanguard:** na bancada, bloco da katana + Lingote de Celestita + Barra de Astralita (na diagonal), ou na **Forja Astral**: Espada de Netherite + Barra de Astralita com o bloco da katana como catalisador.
-- **Sem o Vanguard:** na bancada, bloco da katana + item raro + vara (na diagonal).
+## Como forjar (0.9.0)
+Cada katana tem seu próprio jeito de criar. Quanto mais forte, mais difícil:
+
+| Nível | Katanas | Sem Vanguard | Com Vanguard |
+|---|---|---|---|
+| ★ | Tempestade, Glacial, Infernal, Vento, Maré | Bancada (receita própria) | Bancada com Lingote de Celestita e Lingote de Astralita |
+| ★★ | Rubra ← Infernal, Terremoto ← Tempestade, Titã ← Vento, Domínio ← Maré, Portão Silencioso ← Glacial | Mesa de Ferraria: Molde de Melhoria de Netherite + katana ★ + item raro | Forja Astral: katana ★ + Barra de Astralita + catalisador do Vanguard |
+| ★★★ | Sol Dourado ← Portão, Vazio ← Rubra, Púrpura ← Domínio, Atômica ← Titã, Singularidade ← Terremoto | Mesa de Ferraria: Núcleo Lendário + katana ★★ + item lendário | Forja Astral: katana ★★ + Núcleo Lendário + item de chefe do Vanguard |
+
+O **Núcleo Lendário** é feito com 4 lingotes de netherite, 4 blocos de diamante e 1 estrela do Nether. Todas as receitas estão no livro guia que você recebe ao entrar no mundo.
+
+## Ataques únicos
+Cada katana tem sua própria ordem de combo, sua própria habilidade inata (segurar o clique) e um efeito próprio em cada golpe (ex.: Rubra rouba vida, Glacial congela, Infernal incendeia, Vento arremessa, Titã atravessa armadura).
 
 ## Novas katanas (0.8.0)
 - **Katana da Singularidade**: Poço Gravitacional (B), Esmagamento (N), ultimate Singularidade (do God Wand).
@@ -54,3 +63,8 @@ Ao entrar no mundo pela primeira vez você recebe o livro **Katanas Lendárias**
 - **Katana do Domínio**: Rajada de Blocos (B), Escudo de Pedra (N), ultimate Domínio dos Blocos (do God Wand).
 
 Sem o God Wand, as três usam versões próprias da ultimate.
+
+## Novas katanas (0.9.0)
+- **Katana do Vento**: Rajada Cortante (B), Corrente Ascendente (N), ultimate Tufão.
+- **Katana da Maré**: Jato d'Água (B), Maré Curativa (N), ultimate Maremoto.
+- **Katana do Titã**: Rocha Arremessada (B), Pisada do Titã (N), ultimate Canhão de Pedra (do God Wand; versão própria sem ele).

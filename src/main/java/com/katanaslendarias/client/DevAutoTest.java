@@ -83,7 +83,8 @@ public final class DevAutoTest {
             cmd("weather clear");
             cmd("gamerule doDaylightCycle false");
             cmd("gamerule doMobSpawning false");
-            cmd("tp @s ~ ~ ~ 0 0");
+            cmd("spreadplayers 3000 3000 0 1 false @s");
+            cmd("effect give @s minecraft:fire_resistance 9999 0 true");
             Minecraft.getInstance().options.hideGui = false;
         });
         at(20, () -> {
@@ -92,7 +93,7 @@ public final class DevAutoTest {
                 patch.toEpicFightMode(true);
             }
         });
-        int t = 30;
+        int t = 90;
         at(25, () -> {
             Minecraft mc = Minecraft.getInstance();
             MinecraftServer server = mc.getSingleplayerServer();
@@ -100,18 +101,20 @@ public final class DevAutoTest {
                 ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
                 boolean book = sp.getInventory().items.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.WRITTEN_BOOK));
                 var rm = server.getRecipeManager();
-                KatanasLendarias.LOGGER.info("KLTEST book={} vanguardOre={} astral={} vanilla={}", book,
-                    rm.byKey(KatanasLendarias.id("aurum_katana_vanguard")).isPresent(),
+                KatanasLendarias.LOGGER.info("KLTEST book={} t1vanguard={} t3astral={} core={} vanillaHidden={}", book,
+                    rm.byKey(KatanasLendarias.id("storm_katana_vanguard")).isPresent(),
+                    rm.byKey(KatanasLendarias.id("legendary_core")).isPresent(),
                     rm.byKey(KatanasLendarias.id("aurum_katana_astral_forging")).isPresent(),
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
-        String[] katanas = {"gravity_katana", "terra_katana", "dominion_katana"};
+        String[] katanas = {"wind_katana", "tide_katana", "titan_katana", "purple_katana"};
         for (String k : katanas) {
             final int base = t;
             at(base, () -> {
                 cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + k);
                 cmd("tp @s ~ ~ ~ 0 0");
+                cmd("clear @s minecraft:written_book");
                 dummies();
                 camera(CameraType.THIRD_PERSON_BACK);
             });
@@ -125,8 +128,12 @@ public final class DevAutoTest {
                 });
                 at(base + st[0] + 12, () -> shot(k + "_power" + slot));
             }
-            at(base + 70, DevAutoTest::dummies);
-            at(base + 80, () -> {
+            final com.katanaslendarias.item.Theme theme = com.katanaslendarias.item.Theme.valueOf(k.replace("_katana", "").toUpperCase(java.util.Locale.ROOT));
+            at(base + 58, () -> play(() -> com.katanaslendarias.combat.KLAnimations.INNATE.get(theme)));
+            at(base + 68, () -> shot(k + "_innate_a"));
+            at(base + 84, () -> shot(k + "_innate_b"));
+            at(base + 90, DevAutoTest::dummies);
+            at(base + 100, () -> {
                 Minecraft mc = Minecraft.getInstance();
                 MinecraftServer server = mc.getSingleplayerServer();
                 server.execute(() -> {
@@ -135,15 +142,15 @@ public final class DevAutoTest {
                     com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
                 });
             });
-            at(base + 112, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
-            at(base + 110, () -> shot(k + "_aim"));
-            at(base + 125, KLHud::release);
+            at(base + 132, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
+            at(base + 130, () -> shot(k + "_aim"));
+            at(base + 145, KLHud::release);
             int[] shots = {20, 60, 100, 150, 162, 180, 215, 300};
             for (int sh : shots) {
-                at(base + 80 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
+                at(base + 100 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
             }
-            at(base + 380, () -> KatanasLendarias.LOGGER.info("KLTEST {} landed hp={} y={}", k, Minecraft.getInstance().player.getHealth(), Minecraft.getInstance().player.getY()));
-            t = base + 400;
+            at(base + 400, () -> KatanasLendarias.LOGGER.info("KLTEST {} landed hp={} y={}", k, Minecraft.getInstance().player.getHealth(), Minecraft.getInstance().player.getY()));
+            t = base + 420;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

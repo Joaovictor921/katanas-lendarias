@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:crimson_katana"
   },
   "addition": {
-    "tag": "c:rods/astralite"
+    "item": "katanaslendarias:legendary_core"
   },
   "catalyst": {
-    "item": "minecraft:crying_obsidian"
+    "item": "vanguard:mini_galaxy"
   },
   "result": {
     "id": "katanaslendarias:void_katana",

@@ -8,23 +8,15 @@
       }
     }
   ],
-  "type": "minecraft:crafting_shaped",
-  "category": "equipment",
-  "pattern": [
-    "  X",
-    " C ",
-    "H  "
-  ],
-  "key": {
-    "X": {
-      "item": "minecraft:emerald_block"
-    },
-    "C": {
-      "item": "minecraft:nether_star"
-    },
-    "H": {
-      "item": "minecraft:end_rod"
-    }
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "katanaslendarias:legendary_core"
+  },
+  "base": {
+    "item": "katanaslendarias:titan_katana"
+  },
+  "addition": {
+    "item": "minecraft:beacon"
   },
   "result": {
     "id": "katanaslendarias:atomic_katana",

@@ -1,7 +1,10 @@
 package com.katanaslendarias.combat;
 
 import com.katanaslendarias.KatanasLendarias;
+import com.katanaslendarias.item.Theme;
 import java.util.function.Supplier;
+import yesman.epicfight.api.animation.AnimationManager;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.ex_cap.data.Moveset;
 import yesman.epicfight.gameasset.Animations;
@@ -16,23 +19,43 @@ import yesman.epicfight.skill.Skill;
 public final class KLMovesets {
     public static final MovesetRegister MOVESETS = MovesetRegister.create(KatanasLendarias.MODID);
 
-    public static final DeferredMoveset AURUM = MOVESETS.registerMoveset("aurum_katana", () -> base(() -> KLSkills.GOLDEN_GATE.get()));
-    public static final DeferredMoveset CRIMSON = MOVESETS.registerMoveset("crimson_katana", () -> base(() -> KLSkills.CRIMSON_CRESCENT.get()));
-    public static final DeferredMoveset STORM = MOVESETS.registerMoveset("storm_katana", () -> base(() -> KLSkills.STORM_FLURRY.get()));
-    public static final DeferredMoveset VOID = MOVESETS.registerMoveset("void_katana", () -> base(() -> KLSkills.VOID_ECLIPSE.get()));
-    public static final DeferredMoveset PURPLE = MOVESETS.registerMoveset("purple_katana", () -> base(() -> KLSkills.VOID_ECLIPSE.get()));
-    public static final DeferredMoveset FROST = MOVESETS.registerMoveset("frost_katana", () -> base(() -> KLSkills.STORM_FLURRY.get()));
-    public static final DeferredMoveset INFERNO = MOVESETS.registerMoveset("inferno_katana", () -> base(() -> KLSkills.CRIMSON_CRESCENT.get()));
-    public static final DeferredMoveset SILENT = MOVESETS.registerMoveset("silent_katana", () -> base(() -> KLSkills.GOLDEN_GATE.get()));
-    public static final DeferredMoveset GRAVITY = MOVESETS.registerMoveset("gravity_katana", () -> base(() -> KLSkills.VOID_ECLIPSE.get()));
-    public static final DeferredMoveset TERRA = MOVESETS.registerMoveset("terra_katana", () -> base(() -> KLSkills.CRIMSON_CRESCENT.get()));
-    public static final DeferredMoveset DOMINION = MOVESETS.registerMoveset("dominion_katana", () -> base(() -> KLSkills.GOLDEN_GATE.get()));
-    public static final DeferredMoveset ATOMIC = MOVESETS.registerMoveset("atomic_katana", () -> base(() -> KLSkills.STORM_FLURRY.get()));
+    public static final DeferredMoveset AURUM = set("aurum_katana", () -> KLSkills.GOLDEN_GATE.get(), 0, 1, 2, 3, 4);
+    public static final DeferredMoveset CRIMSON = set("crimson_katana", () -> KLSkills.CRIMSON_CRESCENT.get(), 3, 0, 3, 1, 4);
+    public static final DeferredMoveset STORM = set("storm_katana", () -> KLSkills.STORM_FLURRY.get(), 0, 1, 0, 1, 2);
+    public static final DeferredMoveset VOID = set("void_katana", () -> KLSkills.VOID_ECLIPSE.get(), 4, 2, 4);
+    public static final DeferredMoveset PURPLE = set("purple_katana", unique(Theme.PURPLE), 1, 0, 4, 2);
+    public static final DeferredMoveset ATOMIC = set("atomic_katana", unique(Theme.ATOMIC), 4, 4, 2);
+    public static final DeferredMoveset FROST = set("frost_katana", unique(Theme.FROST), 0, 2, 1, 4);
+    public static final DeferredMoveset INFERNO = set("inferno_katana", unique(Theme.INFERNO), 3, 1, 3, 2);
+    public static final DeferredMoveset SILENT = set("silent_katana", unique(Theme.SILENT), 0, 1, 2, 0, 1, 2);
+    public static final DeferredMoveset GRAVITY = set("gravity_katana", unique(Theme.GRAVITY), 2, 4, 3);
+    public static final DeferredMoveset TERRA = set("terra_katana", unique(Theme.TERRA), 4, 3, 4);
+    public static final DeferredMoveset DOMINION = set("dominion_katana", unique(Theme.DOMINION), 1, 2, 1, 4);
+    public static final DeferredMoveset WIND = set("wind_katana", unique(Theme.WIND), 3, 3, 0, 1);
+    public static final DeferredMoveset TIDE = set("tide_katana", unique(Theme.TIDE), 0, 4, 1, 2);
+    public static final DeferredMoveset TITAN = set("titan_katana", unique(Theme.TITAN), 4, 2, 4, 2);
 
-    private static Moveset.Builder base(Supplier<? extends Skill> innate) {
+    private static Supplier<? extends Skill> unique(Theme t) {
+        return () -> KLSkills.UNIQUE.get(t).get();
+    }
+
+    /** every katana has its own combo order (0 cut1, 1 cut2, 2 cut3, 3 dash cut, 4 cleave) and its own innate skill */
+    private static DeferredMoveset set(String name, Supplier<? extends Skill> innate, int... combo) {
+        return MOVESETS.registerMoveset(name, () -> base(innate, combo));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Moveset.Builder base(Supplier<? extends Skill> innate, int[] combo) {
+        AnimationManager.AnimationAccessor<? extends AttackAnimation>[] pool = new AnimationManager.AnimationAccessor[] {
+            KLAnimations.CUT1, KLAnimations.CUT2, KLAnimations.CUT3, KLAnimations.DASH_CUT, KLAnimations.CLEAVE};
+        AnimationManager.AnimationAccessor<? extends AttackAnimation>[] list = new AnimationManager.AnimationAccessor[combo.length + 2];
+        for (int i = 0; i < combo.length; i++) {
+            list[i] = pool[combo[i]];
+        }
+        list[combo.length] = KLAnimations.DASH;
+        list[combo.length + 1] = KLAnimations.AIR;
         return Moveset.builder()
-            .addComboAttacks(KLAnimations.CUT1, KLAnimations.CUT2, KLAnimations.CUT3, KLAnimations.DASH_CUT, KLAnimations.CLEAVE,
-                KLAnimations.DASH, KLAnimations.AIR)
+            .addComboAttacks(list)
             .addMountAttacks(Animations.SWORD_MOUNT_ATTACK)
             .addLivingMotionsRecursive(KLAnimations.IDLE, LivingMotions.IDLE, LivingMotions.KNEEL, LivingMotions.SWIM, LivingMotions.FALL, LivingMotions.FLOAT)
             .addLivingMotionsRecursive(KLAnimations.WALK, LivingMotions.CHASE, LivingMotions.WALK, LivingMotions.SNEAK)

@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "katanaslendarias:wind_katana"
+  },
+  "addition": {
+    "item": "minecraft:ominous_trial_key"
+  },
+  "result": {
+    "id": "katanaslendarias:titan_katana",
+    "count": 1
+  }
+}

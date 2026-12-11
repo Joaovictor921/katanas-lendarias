@@ -11,16 +11,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  X",
-    " C ",
-    "H  "
+    " AX",
+    "ACA",
+    "HA "
   ],
   "key": {
     "X": {
       "item": "minecraft:blue_ice"
     },
     "C": {
-      "item": "minecraft:nether_star"
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "minecraft:packed_ice"
     },
     "H": {
       "item": "minecraft:breeze_rod"

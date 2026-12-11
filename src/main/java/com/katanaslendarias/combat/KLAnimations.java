@@ -65,6 +65,12 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_INFERNO;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SILENT;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SILENT;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_TITAN;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_WIND;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_TIDE;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_TITAN;
+    public static final java.util.Map<com.katanaslendarias.item.Theme, AnimationManager.AnimationAccessor<AttackAnimation>> INNATE =
+        new java.util.EnumMap<>(com.katanaslendarias.item.Theme.class);
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SINGULARITY;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_EARTH;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_DOMINION;
@@ -359,6 +365,40 @@ public final class KLAnimations {
         ULT_GRAVITY = ult(builder, "biped/skill/ult_gravity", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.GRAVITY));
         ULT_TERRA = ult(builder, "biped/skill/ult_terra", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TERRA));
         ULT_DOMINION = ult(builder, "biped/skill/ult_dominion", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.DOMINION));
+        GW_TITAN = ult(builder, "biped/skill/gw_titan", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
+            List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "stone_cannon"))));
+        ULT_WIND = ult(builder, "biped/skill/ult_wind", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.WIND));
+        ULT_TIDE = ult(builder, "biped/skill/ult_tide", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TIDE));
+        ULT_TITAN = ult(builder, "biped/skill/ult_titan", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TITAN));
+
+        // one innate per newer katana: (theme, clip copy, antic, pre-delay, contact, recovery, joint, collider)
+        Object[][] innate = {
+            {com.katanaslendarias.item.Theme.PURPLE, 1.18F, 1.20F, 1.34F, 2.10F, root, ColliderPreset.BATTOJUTSU},
+            {com.katanaslendarias.item.Theme.ATOMIC, 1.45F, 1.47F, 1.62F, 2.20F, root, ColliderPreset.BATTOJUTSU},
+            {com.katanaslendarias.item.Theme.FROST, 0.50F, 0.52F, 0.67F, 0.80F, toolR, null},
+            {com.katanaslendarias.item.Theme.INFERNO, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
+            {com.katanaslendarias.item.Theme.SILENT, 1.45F, 1.47F, 1.62F, 2.20F, root, ColliderPreset.BATTOJUTSU},
+            {com.katanaslendarias.item.Theme.GRAVITY, 1.18F, 1.20F, 1.34F, 2.10F, root, ColliderPreset.BATTOJUTSU},
+            {com.katanaslendarias.item.Theme.TERRA, 0.50F, 0.52F, 0.67F, 0.80F, toolR, null},
+            {com.katanaslendarias.item.Theme.DOMINION, 0.22F, 0.24F, 0.37F, 0.45F, toolR, null},
+            {com.katanaslendarias.item.Theme.WIND, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
+            {com.katanaslendarias.item.Theme.TIDE, 0.50F, 0.52F, 0.67F, 0.80F, toolR, null},
+            {com.katanaslendarias.item.Theme.TITAN, 1.45F, 1.47F, 1.62F, 2.20F, root, ColliderPreset.BATTOJUTSU},
+        };
+        for (Object[] d : innate) {
+            com.katanaslendarias.item.Theme t = (com.katanaslendarias.item.Theme) d[0];
+            float antic = (Float) d[1];
+            float pre = (Float) d[2];
+            float contact = (Float) d[3];
+            float recovery = (Float) d[4];
+            Joint joint = (Joint) d[5];
+            yesman.epicfight.api.collider.Collider collider = (yesman.epicfight.api.collider.Collider) d[6];
+            INNATE.put(t, builder.nextAccessor("biped/skill/innate_" + t.name().toLowerCase(java.util.Locale.ROOT), accessor ->
+                new AttackAnimation(0.10F, antic, pre, contact, recovery, collider, joint, accessor, Armatures.BIPED)
+                    .<AttackAnimation, AnimationProperty.PlaybackSpeedModifier>addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE)
+                    .<SoundEvent, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.SWING_SOUND, EpicFightSounds.WHOOSH_BIG.get())
+                    .addEvents(at(Math.max(0.05F, antic * 0.4F), p -> KLInnate.charge(p, t)), at(contact, p -> KLInnate.strike(p, t)))));
+        }
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,

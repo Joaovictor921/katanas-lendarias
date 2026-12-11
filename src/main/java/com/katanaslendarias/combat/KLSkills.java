@@ -64,6 +64,39 @@ public final class KLSkills {
             .addProperty(AnimationProperty.AttackPhaseProperty.SOURCE_TAG, Set.of(EpicFightDamageTypeTags.WEAPON_INNATE))
             .build(key));
 
+    /** the newer katanas each get their own innate skill (theme, id, damage multiplier) */
+    public static final java.util.Map<com.katanaslendarias.item.Theme, DeferredHolder<Skill, SimpleWeaponInnateSkill>> UNIQUE =
+        new java.util.EnumMap<>(com.katanaslendarias.item.Theme.class);
+
+    static {
+        Object[][] list = {
+            {com.katanaslendarias.item.Theme.PURPLE, "hollow_collision", 2.4F},
+            {com.katanaslendarias.item.Theme.ATOMIC, "radiant_core", 2.6F},
+            {com.katanaslendarias.item.Theme.FROST, "glacier_wave", 1.8F},
+            {com.katanaslendarias.item.Theme.INFERNO, "flame_dash", 1.9F},
+            {com.katanaslendarias.item.Theme.SILENT, "triple_gate", 2.0F},
+            {com.katanaslendarias.item.Theme.GRAVITY, "gravity_slam", 2.3F},
+            {com.katanaslendarias.item.Theme.TERRA, "earth_split", 2.2F},
+            {com.katanaslendarias.item.Theme.DOMINION, "block_barrage", 2.0F},
+            {com.katanaslendarias.item.Theme.WIND, "tornado_cut", 1.5F},
+            {com.katanaslendarias.item.Theme.TIDE, "tidal_slash", 1.7F},
+            {com.katanaslendarias.item.Theme.TITAN, "titan_meteor", 2.5F},
+        };
+        for (Object[] d : list) {
+            com.katanaslendarias.item.Theme t = (com.katanaslendarias.item.Theme) d[0];
+            float dmg = (Float) d[2];
+            UNIQUE.put(t, SKILLS.register((String) d[1], key -> SimpleWeaponInnateSkill.createSimpleWeaponInnateBuilder()
+                .setAnimations(KLAnimations.INNATE.get(t))
+                .newProperty()
+                .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(dmg))
+                .addProperty(AnimationProperty.AttackPhaseProperty.ARMOR_NEGATION_MODIFIER, ValueModifier.adder(30.0F))
+                .addProperty(AnimationProperty.AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(6.0F))
+                .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
+                .addProperty(AnimationProperty.AttackPhaseProperty.SOURCE_TAG, Set.of(EpicFightDamageTypeTags.WEAPON_INNATE))
+                .build(key)));
+        }
+    }
+
     private KLSkills() {
     }
 }

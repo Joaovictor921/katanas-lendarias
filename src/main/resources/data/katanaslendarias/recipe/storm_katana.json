@@ -11,9 +11,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  X",
-    " C ",
-    "H  "
+    " AX",
+    "ACA",
+    "HA "
   ],
   "key": {
     "X": {
@@ -21,6 +21,9 @@
     },
     "C": {
       "item": "minecraft:heart_of_the_sea"
+    },
+    "A": {
+      "item": "minecraft:copper_block"
     },
     "H": {
       "item": "minecraft:breeze_rod"

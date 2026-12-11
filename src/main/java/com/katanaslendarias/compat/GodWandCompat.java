@@ -40,6 +40,7 @@ public final class GodWandCompat {
             case "singularity" -> GodWandSkill.SINGULARITY;
             case "earth_drill" -> GodWandSkill.EARTH_DRILL;
             case "block_dominion" -> GodWandSkill.BLOCK_DOMINION;
+            case "stone_cannon" -> GodWandSkill.STONE_CANNON;
             default -> null;
         };
         if (s == null || !GodWandApi.isSkillEnabled(s)) {
@@ -49,7 +50,7 @@ public final class GodWandCompat {
         Vec3 target = lock != null ? lock : (s == GodWandSkill.SUPERNOVA ? aim(p, 40) : aim(p, 60));
         CastOptions opts = switch (s) {
             case PURPLE -> CastOptions.defaults().withSubAction(CastOptions.PURPLE_NUKE);
-            case SINGULARITY, EARTH_DRILL -> CastOptions.defaults().withChargeLevel(4);
+            case SINGULARITY, EARTH_DRILL, STONE_CANNON -> CastOptions.defaults().withChargeLevel(4);
             case BLOCK_DOMINION -> CastOptions.defaults().withSubAction(CastOptions.DOMINION_VOLLEY);
             default -> CastOptions.defaults();
         };

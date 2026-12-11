@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:titan_katana"
   },
   "addition": {
-    "tag": "c:rods/astralite"
+    "item": "katanaslendarias:legendary_core"
   },
   "catalyst": {
-    "item": "minecraft:emerald_block"
+    "item": "vanguard:midas_crown"
   },
   "result": {
     "id": "katanaslendarias:atomic_katana",

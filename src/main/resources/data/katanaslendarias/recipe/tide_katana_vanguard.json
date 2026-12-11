@@ -8,23 +8,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  X",
-    " C ",
-    "H  "
+    " AX",
+    "ACA",
+    "HA "
   ],
   "key": {
     "X": {
-      "item": "minecraft:chiseled_quartz_block"
+      "item": "minecraft:sea_lantern"
     },
     "C": {
       "item": "vanguard:celestite_ingot"
+    },
+    "A": {
+      "item": "vanguard:astralite_ingot"
     },
     "H": {
       "tag": "c:rods/astralite"
     }
   },
   "result": {
-    "id": "katanaslendarias:silent_katana",
+    "id": "katanaslendarias:tide_katana",
     "count": 1
   }
 }

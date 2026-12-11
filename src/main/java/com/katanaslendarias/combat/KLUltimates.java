@@ -101,7 +101,7 @@ public final class KLUltimates {
     }
 
     private static boolean usesGodWand(Theme t) {
-        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO;  // the rest have a God Wand skill
+        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO && t != Theme.WIND && t != Theme.TIDE;  // the rest have a God Wand skill
     }
 
     /** where the locked-on enemy is while an ultimate is running, else null */
@@ -244,6 +244,9 @@ public final class KLUltimates {
             case GRAVITY -> { anim = gw ? KLAnimations.GW_SINGULARITY : KLAnimations.ULT_GRAVITY; ticks = 170; }
             case TERRA -> { anim = gw ? KLAnimations.GW_EARTH : KLAnimations.ULT_TERRA; ticks = 170; }
             case DOMINION -> { anim = gw ? KLAnimations.GW_DOMINION : KLAnimations.ULT_DOMINION; ticks = 170; }
+            case WIND -> { anim = KLAnimations.ULT_WIND; ticks = 170; }
+            case TIDE -> { anim = KLAnimations.ULT_TIDE; ticks = 170; }
+            case TITAN -> { anim = gw ? KLAnimations.GW_TITAN : KLAnimations.ULT_TITAN; ticks = 170; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
         pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
@@ -1349,6 +1352,40 @@ public final class KLUltimates {
                 x.hurtMarked = true;
             }
             play(level, c, SoundEvents.DRIPSTONE_BLOCK_BREAK, 2.0F, 0.5F);
+        } else if (t == Theme.WIND) {
+            fx(level, SPIRAL, c, UP, 4.0F + i * 0.3F, 0, t, 12);
+            for (LivingEntity x : enemies(e, c, 12)) {
+                Vec3 to = c.subtract(x.position());
+                Vec3 swirl = new Vec3(-to.z, 0, to.x).normalize().scale(0.5).add(to.normalize().scale(0.25));
+                x.setDeltaMovement(swirl.x, 0.35, swirl.z);
+                x.hurtMarked = true;
+                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.2F);
+            }
+            play(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.5F, 0.6F + i * 0.05F);
+        } else if (t == Theme.TIDE) {
+            fx(level, RING, c.add(0, 0.3, 0), UP, 4.0F + (i % 4) * 3.0F, 0, t, 16);
+            fx(level, SPARKS, c.add(0, 1, 0), UP, 30, 0.9F, t, 14);
+            for (LivingEntity x : enemies(e, c, 12)) {
+                Vec3 push = x.position().subtract(c).normalize().scale(i % 2 == 0 ? 0.6 : -0.6);
+                x.setDeltaMovement(push.x, 0.2, push.z);
+                x.hurtMarked = true;
+                x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.25F);
+            }
+            play(level, c, SoundEvents.GENERIC_SPLASH, 2.0F, 0.6F);
+        } else if (t == Theme.TITAN) {
+            double a = i * 1.7;
+            Vec3 at = ground(level, c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4);
+            Vec3 sky = at.add(0, 30, 6);
+            fx(level, SUN, sky, at, 1.2F, 0.9F, t, 9);
+            KLPowers.later(level, 8, () -> {
+                fx(level, DOME, at, UP, 4.0F, 0, t, 14);
+                fx(level, SHAKE, at, UP, 1.0F, 0, t, 0);
+                for (LivingEntity x : enemies(e, at, 4)) {
+                    KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.7F);
+                }
+                play(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.6F);
+            });
         } else {
             double a = i * 2.39996;
             Vec3 from = e.position().add(Math.cos(a) * 3, 5 + (i % 3), Math.sin(a) * 3);

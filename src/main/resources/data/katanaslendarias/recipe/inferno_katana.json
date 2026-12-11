@@ -11,16 +11,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  X",
-    " C ",
-    "H  "
+    " AX",
+    "ACA",
+    "HA "
   ],
   "key": {
     "X": {
       "item": "minecraft:magma_block"
     },
     "C": {
-      "item": "minecraft:nether_star"
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "minecraft:ghast_tear"
     },
     "H": {
       "item": "minecraft:blaze_rod"

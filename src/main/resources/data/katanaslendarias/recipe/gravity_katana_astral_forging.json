@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:terra_katana"
   },
   "addition": {
-    "tag": "c:rods/astralite"
+    "item": "katanaslendarias:legendary_core"
   },
   "catalyst": {
-    "item": "minecraft:obsidian"
+    "item": "vanguard:corrupted_singularity"
   },
   "result": {
     "id": "katanaslendarias:gravity_katana",

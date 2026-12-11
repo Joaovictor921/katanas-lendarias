@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:silent_katana"
   },
   "addition": {
-    "tag": "c:rods/astralite"
+    "item": "katanaslendarias:legendary_core"
   },
   "catalyst": {
-    "item": "minecraft:gold_block"
+    "item": "vanguard:eye_of_midas"
   },
   "result": {
     "id": "katanaslendarias:aurum_katana",

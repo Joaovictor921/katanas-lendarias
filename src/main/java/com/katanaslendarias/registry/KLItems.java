@@ -36,6 +36,11 @@ public final class KLItems {
     public static final DeferredItem<KatanaItem> GRAVITY_KATANA = katana("gravity_katana", Theme.GRAVITY, 9, -2.2F);
     public static final DeferredItem<KatanaItem> TERRA_KATANA = katana("terra_katana", Theme.TERRA, 11, -2.6F);
     public static final DeferredItem<KatanaItem> DOMINION_KATANA = katana("dominion_katana", Theme.DOMINION, 9, -2.2F);
+    public static final DeferredItem<KatanaItem> WIND_KATANA = katana("wind_katana", Theme.WIND, 8, -1.9F);
+    public static final DeferredItem<KatanaItem> TIDE_KATANA = katana("tide_katana", Theme.TIDE, 8, -2.1F);
+    public static final DeferredItem<KatanaItem> TITAN_KATANA = katana("titan_katana", Theme.TITAN, 11, -2.7F);
+    /** crafting component of the strongest katanas */
+    public static final DeferredItem<Item> LEGENDARY_CORE = ITEMS.registerSimpleItem("legendary_core", new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC));
 
     /** Model holder for the colossal golden swords of the Golden Gate (not obtainable). */
     public static final DeferredItem<Item> COLOSSAL_BLADE = ITEMS.registerSimpleItem("colossal_blade", new Item.Properties().stacksTo(1));
@@ -56,6 +61,10 @@ public final class KLItems {
             out.accept(GRAVITY_KATANA.get());
             out.accept(TERRA_KATANA.get());
             out.accept(DOMINION_KATANA.get());
+            out.accept(WIND_KATANA.get());
+            out.accept(TIDE_KATANA.get());
+            out.accept(TITAN_KATANA.get());
+            out.accept(LEGENDARY_CORE.get());
         })
         .build());
 

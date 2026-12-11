@@ -8,9 +8,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  X",
-    " C ",
-    "H  "
+    " AX",
+    "ACA",
+    "HA "
   ],
   "key": {
     "X": {
@@ -18,6 +18,9 @@
     },
     "C": {
       "item": "vanguard:celestite_ingot"
+    },
+    "A": {
+      "item": "vanguard:astralite_ingot"
     },
     "H": {
       "tag": "c:rods/astralite"

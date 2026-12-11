@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:inferno_katana"
   },
   "addition": {
     "tag": "c:rods/astralite"
   },
   "catalyst": {
-    "item": "minecraft:redstone_block"
+    "item": "vanguard:captured_soul"
   },
   "result": {
     "id": "katanaslendarias:crimson_katana",

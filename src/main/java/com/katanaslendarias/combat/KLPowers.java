@@ -151,6 +151,9 @@ public final class KLPowers {
                     case GRAVITY -> gravityWell(p, level);
                     case TERRA -> stoneSpikes(p, level);
                     case DOMINION -> blockVolley(p, level);
+                    case WIND -> galeSlash(p, level);
+                    case TIDE -> waterJet(p, level);
+                    case TITAN -> boulder(p, level);
                 }
             }
             default -> {
@@ -167,6 +170,9 @@ public final class KLPowers {
                     case GRAVITY -> gravityCrush(p, level);
                     case TERRA -> quake(p, level);
                     case DOMINION -> stoneShield(p, level);
+                    case WIND -> updraft(p, level);
+                    case TIDE -> healingTide(p, level);
+                    case TITAN -> titanStomp(p, level);
                 }
             }
         }
@@ -613,6 +619,110 @@ public final class KLPowers {
             e.hurtMarked = true;
         }
         sound(level, p.position(), SoundEvents.ANVIL_PLACE, 1.0F, 0.6F);
+    }
+
+    // ------------------------------------------------------------------ Vento
+
+    /** B: a cutting gale that throws enemies far away */
+    private static void galeSlash(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.DASH_CUT);
+        Vec3 f = KLEffects.forward(p);
+        Vec3 from = p.position().add(0, 1, 0);
+        Vec3 to = from.add(f.scale(14));
+        fx(level, STREAK, from, to, 1.2F, 0, Theme.WIND, 10);
+        fx(level, SLASH, from.add(f.scale(3)), f, 3.0F, 0, Theme.WIND, 10);
+        for (LivingEntity e : KLEffects.enemiesAround(p, from.add(f.scale(7)), 7.5)) {
+            KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.0F);
+            e.setDeltaMovement(f.x * 2.0, 0.6, f.z * 2.0);
+            e.hurtMarked = true;
+        }
+        sound(level, from, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.5F, 1.0F);
+    }
+
+    /** N: an updraft lifts you and every enemy around; you float down slowly */
+    private static void updraft(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.AIR);
+        fx(level, SPIRAL, p.position(), UP, 3.0F, 0, Theme.WIND, 30);
+        p.setDeltaMovement(p.getDeltaMovement().x, 1.2, p.getDeltaMovement().z);
+        p.hurtMarked = true;
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0));
+        for (LivingEntity e : KLEffects.damageArea(p, p.position(), 6, 0.6F)) {
+            e.setDeltaMovement(0, 1.3, 0);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.BREEZE_JUMP, 1.5F, 0.8F);
+    }
+
+    // ------------------------------------------------------------------ Mare
+
+    /** B: a pressurised water jet along your aim */
+    private static void waterJet(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 from = p.getEyePosition();
+        Vec3 to = aim(p, 22);
+        fx(level, STREAK, from, to, 0.5F, 0, Theme.TIDE, 14);
+        fx(level, SPARKS, to, UP, 30, 0.7F, Theme.TIDE, 14);
+        Vec3 d = to.subtract(from).normalize();
+        for (LivingEntity e : KLEffects.enemiesAround(p, from.add(to).scale(0.5), from.distanceTo(to) * 0.5 + 2)) {
+            Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
+            double t = Mth.clamp(c.subtract(from).dot(d), 0, from.distanceTo(to));
+            if (c.distanceTo(from.add(d.scale(t))) < 2.0) {
+                KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.2F);
+                e.setDeltaMovement(d.x * 1.4, 0.3, d.z * 1.4);
+                e.hurtMarked = true;
+                e.clearFire();
+            }
+        }
+        sound(level, from, SoundEvents.GENERIC_SPLASH, 1.5F, 1.4F);
+    }
+
+    /** N: a healing tide that pushes enemies back */
+    private static void healingTide(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        fx(level, RING, p.position().add(0, 0.1, 0), UP, 7.0F, 0, Theme.TIDE, 16);
+        fx(level, DOME, p.position(), UP, 4.0F, 0, Theme.TIDE, 14);
+        p.heal(6.0F);
+        p.clearFire();
+        p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+        for (LivingEntity e : KLEffects.enemiesAround(p, p.position(), 7)) {
+            Vec3 push = e.position().subtract(p.position()).normalize().scale(1.5);
+            e.setDeltaMovement(push.x, 0.4, push.z);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.CONDUIT_ACTIVATE, 1.5F, 1.2F);
+    }
+
+    // ------------------------------------------------------------------ Tita
+
+    /** B: tear out a boulder and hurl it at your aim */
+    private static void boulder(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CLEAVE);
+        Vec3 from = p.position().add(0, 3, 0);
+        Vec3 to = aim(p, 26);
+        later(level, 8, () -> {
+            fx(level, SUN, from, to, 0.9F, 0.8F, Theme.TITAN, 10);
+            later(level, 9, () -> {
+                fx(level, DOME, to, UP, 4.5F, 0, Theme.TITAN, 16);
+                fx(level, SHAKE, to, UP, 1.2F, 0, Theme.TITAN, 0);
+                for (LivingEntity e : KLEffects.damageArea(p, to, 4.5, 1.6F)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3));
+                }
+                sound(level, to, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.6F);
+            });
+        });
+        sound(level, p.position(), SoundEvents.STONE_BREAK, 2.0F, 0.5F);
+    }
+
+    /** N: a titanic stomp that launches everything around */
+    private static void titanStomp(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        fx(level, RING, p.position().add(0, 0.1, 0), UP, 8.0F, 0, Theme.TITAN, 16);
+        fx(level, SHAKE, p.position(), UP, 2.0F, 0, Theme.TITAN, 0);
+        for (LivingEntity e : KLEffects.damageArea(p, p.position(), 7, 1.0F)) {
+            e.setDeltaMovement(e.getDeltaMovement().x, 1.0, e.getDeltaMovement().z);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.MACE_SMASH_GROUND_HEAVY, 2.0F, 0.5F);
     }
 
     /** N: a wave of nothingness throws everything away from you */

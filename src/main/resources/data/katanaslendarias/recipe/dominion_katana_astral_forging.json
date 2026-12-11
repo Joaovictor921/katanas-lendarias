@@ -7,13 +7,13 @@
   ],
   "type": "vanguard:astral_forging",
   "base": {
-    "item": "minecraft:netherite_sword"
+    "item": "katanaslendarias:tide_katana"
   },
   "addition": {
     "tag": "c:rods/astralite"
   },
   "catalyst": {
-    "item": "minecraft:lodestone"
+    "item": "vanguard:golden_tribute"
   },
   "result": {
     "id": "katanaslendarias:dominion_katana",
