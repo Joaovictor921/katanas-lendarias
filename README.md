@@ -19,3 +19,11 @@ Addon para **Epic Fight** (NeoForge **1.21.1**) com quatro katanas lendárias em
 
 ## Compilar
 Coloque o jar do Epic Fight (`epic-fight-21.17.3.1-mc1.21.1-neoforge.jar`, do Modrinth/CurseForge) em `libs/epicfight.jar` e rode `./gradlew build`.
+
+## Integração opcional com God Wand
+Se o mod **God Wand** (de HyIsNoob) estiver instalado, as ultimates passam a usar as habilidades dele pela API pública (código MIT):
+- Sol Dourado → **Sword Rain**
+- Eclipse do Vazio → **Supernova** (destrói terreno; pode ser desligado na config do God Wand)
+- Lua Rubra → **Fuga**
+
+As poses de conjuração foram adaptadas das animações do *God Wand: Animation & Camera Compat* (MIT). Nenhum asset do God Wand é distribuído neste mod. Sem o God Wand, as katanas usam as ultimates próprias.
