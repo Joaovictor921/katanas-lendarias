@@ -34,6 +34,9 @@ public final class GodWandCompat {
     private static java.lang.reflect.Field phase;
     private static java.lang.reflect.Field target;
     private static java.lang.reflect.Field started;
+    private static java.lang.reflect.Field phaseAt;
+    private static java.lang.reflect.Field position;
+    private static java.lang.reflect.Field origin;
     private static boolean reflectFailed;
 
     @javax.annotation.Nullable
@@ -50,6 +53,12 @@ public final class GodWandCompat {
                 phase = task.getDeclaredField("phase");
                 target = task.getDeclaredField("target");
                 started = task.getDeclaredField("started");
+                phaseAt = task.getDeclaredField("phaseAt");
+                position = task.getDeclaredField("position");
+                origin = task.getDeclaredField("origin");
+                phaseAt.setAccessible(true);
+                position.setAccessible(true);
+                origin.setAccessible(true);
                 phase.setAccessible(true);
                 target.setAccessible(true);
                 started.setAccessible(true);
@@ -97,6 +106,22 @@ public final class GodWandCompat {
             }
         } catch (ReflectiveOperationException ex) {
             // God Wand launches on its own at the end of the draw
+        }
+    }
+
+    /**
+     * holds the arrow at the bow for the first ticks of its flight, so the "...ga!" of the release is always heard
+     * (a wall right in front would otherwise make God Wand jump straight to the explosion)
+     */
+    public static void fugaStall(net.minecraft.world.entity.LivingEntity e) {
+        Object t = fugaTask(e);
+        try {
+            if (t != null && phase.getInt(t) == 1) {
+                phaseAt.setLong(t, e.level().getGameTime());
+                position.set(t, origin.get(t));
+            }
+        } catch (ReflectiveOperationException ex) {
+            // the arrow just flies
         }
     }
 

@@ -287,8 +287,10 @@ public final class KLUltimates {
         pd.putBoolean(FUGA, true);
         pd.remove(FUGA_FIRED);
         pd.remove(FUGA_PENDING);
+        pd.remove(FUGA_AT + "_aim");
         pd.putLong(FUGA_AT, now);
-        pd.putLong(AIM, now + FUGA_CHARGE + FUGA_HOLD);
+        // no crosshair during the "Fu..." chant: it appears when the chant is over (see fugaTick)
+        pd.remove(AIM);
         pd.putLong(UNTIL, now + FUGA_CHARGE + FUGA_HOLD + 150);
         pd.putBoolean(NOFALL, true);
         pd.remove(LOCK);
@@ -330,6 +332,12 @@ public final class KLUltimates {
         int phase = com.katanaslendarias.compat.GodWandCompat.fugaPhase(sp);
         if (phase == 0) {
             long age = now - pd.getLong(FUGA_AT);
+            if (age >= FUGA_CHARGE && !pd.getBoolean(FUGA_AT + "_aim")) {
+                // "Fu..." is over: show the crosshair; left click releases "...ga!" where you aim
+                pd.putBoolean(FUGA_AT + "_aim", true);
+                pd.putLong(AIM, now + FUGA_HOLD);
+                sync(sp);
+            }
             com.katanaslendarias.compat.GodWandCompat.fugaAim(sp, fugaTarget(sp));
             boolean timeUp = age >= FUGA_CHARGE + FUGA_HOLD;
             if (age >= FUGA_CHARGE && (pd.getBoolean(FUGA_PENDING) || timeUp)) {
@@ -340,8 +348,14 @@ public final class KLUltimates {
                 // keep the drawn arrow waiting for the player's click (God Wand would launch on its own)
                 com.katanaslendarias.compat.GodWandCompat.fugaHold(sp);
             }
+        } else if (phase == 1 && pd.getBoolean(FUGA_FIRED) && now - pd.getLong(FUGA_AT + "_launch") < 6) {
+            com.katanaslendarias.compat.GodWandCompat.fugaStall(sp);
         } else if (phase > 0 && !pd.getBoolean(FUGA_FIRED)) {
             pd.putBoolean(FUGA_FIRED, true);
+            pd.putLong(FUGA_AT + "_launch", now);
+            if (phase == 1) {
+                com.katanaslendarias.compat.GodWandCompat.fugaStall(sp);
+            }
             pd.remove(AIM);
             pd.remove(FUGA_PENDING);
             sync(sp);
