@@ -28,7 +28,7 @@ public final class KLNetwork {
         registrar.playToServer(UltPayloads.Request.TYPE, UltPayloads.Request.CODEC,
             (payload, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-                    com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
+                    com.katanaslendarias.combat.KLUltimates.tryUltimate(sp, payload.target());
                 }
             }));
     }

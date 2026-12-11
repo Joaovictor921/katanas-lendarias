@@ -50,7 +50,7 @@ public final class KLPowers {
 
     // ------------------------------------------------------------------ plumbing
 
-    private static void later(ServerLevel level, int ticks, Runnable r) {
+    static void later(ServerLevel level, int ticks, Runnable r) {
         LATER.add(new Object[]{level.getGameTime() + ticks, r});
     }
 
@@ -145,6 +145,9 @@ public final class KLPowers {
                     case VOID -> rift(p, level);
                     case PURPLE -> blueOrb(p, level);
                     case ATOMIC -> atomShot(p, level);
+                    case FROST -> iceLance(p, level);
+                    case INFERNO -> fireball(p, level);
+                    case SILENT -> gateShot(p, level);
                 }
             }
             default -> {
@@ -155,6 +158,9 @@ public final class KLPowers {
                     case VOID -> voidPulse(p, level);
                     case PURPLE -> redBlast(p, level);
                     case ATOMIC -> overload(p, level);
+                    case FROST -> frostNova(p, level);
+                    case INFERNO -> flameWheel(p, level);
+                    case SILENT -> silentStep(p, level);
                 }
             }
         }
@@ -374,6 +380,115 @@ public final class KLPowers {
                 sound(level, p.position(), SoundEvents.BEACON_AMBIENT, 1.5F, 1.8F);
             });
         }
+    }
+
+    // ------------------------------------------------------------------ Glacial
+
+    /** B: an ice lance that freezes where it lands */
+    private static void iceLance(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 at = aim(p, 24);
+        fx(level, STREAK, p.getEyePosition(), at, 0.18F, 0, Theme.FROST, 8);
+        later(level, 4, () -> {
+            fx(level, PILLAR, at.add(0, -1, 0), UP, 5.0F, 0.8F, Theme.FROST, 30);
+            fx(level, SPARKS, at, UP, 24, 0.5F, Theme.FROST, 14);
+            for (LivingEntity e : KLEffects.damageArea(p, at, 3.0, 1.2F)) {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
+                e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
+            }
+            sound(level, at, SoundEvents.GLASS_BREAK, 1.5F, 0.7F);
+        });
+    }
+
+    /** N: a frost nova freezes everything around you */
+    private static void frostNova(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        Vec3 c = p.position();
+        fx(level, DOME, c, UP, 6.0F, 0, Theme.FROST, 16);
+        fx(level, RING, c.add(0, 0.1, 0), UP, 7.0F, 0, Theme.FROST, 14);
+        for (LivingEntity e : KLEffects.damageArea(p, c, 6.5, 0.8F)) {
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 5));
+            e.setTicksFrozen(Math.max(e.getTicksFrozen(), 240));
+        }
+        sound(level, c, SoundEvents.POWDER_SNOW_BREAK, 2.0F, 0.6F);
+        sound(level, c, SoundEvents.GLASS_BREAK, 1.5F, 0.5F);
+    }
+
+    // ------------------------------------------------------------------ Infernal
+
+    /** B: a fireball that explodes and sets everything on fire */
+    private static void fireball(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 from = p.getEyePosition();
+        Vec3 at = aim(p, 26);
+        fx(level, SUN, from, at, 0.5F, 0.6F, Theme.INFERNO, 8);
+        later(level, 8, () -> {
+            fx(level, DOME, at, UP, 4.0F, 0, Theme.INFERNO, 16);
+            fx(level, SPARKS, at, UP, 40, 0.7F, Theme.INFERNO, 18);
+            for (LivingEntity e : KLEffects.damageArea(p, at, 4.0, 1.4F)) {
+                e.igniteForSeconds(6);
+            }
+            sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.3F, 1.2F);
+            sound(level, at, SoundEvents.BLAZE_SHOOT, 1.5F, 0.6F);
+        });
+    }
+
+    /** N: three rings of fire roll out from you */
+    private static void flameWheel(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CLEAVE);
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            later(level, 3 + i * 7, () -> {
+                Vec3 c = p.position();
+                fx(level, RING, c.add(0, 0.2, 0), UP, 4.0F + k * 2.5F, 0, Theme.INFERNO, 12);
+                fx(level, AURA, c, UP, 1.2F + k * 0.4F, 0, Theme.INFERNO, 14);
+                for (LivingEntity e : KLEffects.damageArea(p, c, 4.0 + k * 2.5, 0.6F)) {
+                    e.igniteForSeconds(5);
+                }
+                sound(level, c, SoundEvents.FIRECHARGE_USE, 1.5F, 0.7F + k * 0.15F);
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ Portao Silencioso
+
+    /** B: a gate opens behind you and fires five blades at your target */
+    private static void gateShot(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 f = KLEffects.forward(p);
+        Vec3 g = p.position().add(0, 3.2, 0).subtract(f.scale(1.5));
+        fx(level, GATE, g, f, 2.5F, 0, Theme.SILENT, 40);
+        sound(level, g, SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 0.8F);
+        for (int i = 0; i < 5; i++) {
+            final int k = i;
+            later(level, 6 + i * 4, () -> {
+                Vec3 at = aim(p, 30);
+                Vec3 from = g.add((k - 2) * 0.6, (k % 2) * 0.5, 0);
+                fx(level, STREAK, from, at, 0.12F, 0, Theme.SILENT, 6);
+                fx(level, HIT, at, at.subtract(from), 0.8F, 0, Theme.SILENT, 6);
+                KLEffects.damageArea(p, at, 1.8, 0.5F);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 1.0F, 1.3F);
+            });
+        }
+    }
+
+    /** N: vanish and reappear behind your target with a silent cut */
+    private static void silentStep(ServerPlayer p, ServerLevel level) {
+        LivingEntity t = target(p, 20);
+        Vec3 from = p.position().add(0, 1, 0);
+        fx(level, GATE, from, KLEffects.forward(p), 1.2F, 0, Theme.SILENT, 14);
+        if (t != null) {
+            Vec3 dir = t.position().subtract(p.position());
+            dir = new Vec3(dir.x, 0, dir.z).normalize();
+            Vec3 dest = t.position().add(dir.scale(1.5));
+            float yaw = (float) (Mth.atan2(dir.x, -dir.z) * Mth.RAD_TO_DEG) + 180.0F;
+            p.teleportTo(level, dest.x, dest.y, dest.z, yaw, p.getXRot());
+            KLEffects.hurt(p, t, KLEffects.baseDamage(p) * 1.5F);
+            fx(level, CUT_X, t.position().add(0, t.getBbHeight() * 0.55, 0), dir, 1.4F, 0, Theme.SILENT, 10);
+        }
+        fx(level, GATE, p.position().add(0, 1, 0), KLEffects.forward(p), 1.2F, 0, Theme.SILENT, 14);
+        play(p, KLAnimations.CUT2);
+        sound(level, from, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.6F);
     }
 
     /** N: a wave of nothingness throws everything away from you */

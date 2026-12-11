@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "vanguard"
+    }
+  ],
+  "type": "vanguard:astral_forging",
+  "base": {
+    "item": "minecraft:netherite_sword"
+  },
+  "addition": {
+    "tag": "c:rods/astralite"
+  },
+  "catalyst": {
+    "item": "minecraft:lightning_rod"
+  },
+  "result": {
+    "id": "katanaslendarias:storm_katana",
+    "count": 1
+  }
+}

@@ -13,7 +13,10 @@ public enum Theme {
     STORM(new Vector3f(0.30F, 0.82F, 1.0F), new Vector3f(0.92F, 0.97F, 1.0F)),
     VOID(new Vector3f(0.58F, 0.12F, 0.95F), new Vector3f(0.08F, 0.0F, 0.18F)),
     PURPLE(new Vector3f(0.82F, 0.25F, 0.95F), new Vector3f(0.35F, 0.12F, 0.95F)),
-    ATOMIC(new Vector3f(0.55F, 1.0F, 0.75F), new Vector3f(0.95F, 1.0F, 0.95F));
+    ATOMIC(new Vector3f(0.55F, 1.0F, 0.75F), new Vector3f(0.95F, 1.0F, 0.95F)),
+    FROST(new Vector3f(0.55F, 0.88F, 1.0F), new Vector3f(0.92F, 0.98F, 1.0F)),
+    INFERNO(new Vector3f(1.0F, 0.42F, 0.05F), new Vector3f(1.0F, 0.85F, 0.3F)),
+    SILENT(new Vector3f(0.85F, 0.88F, 0.95F), new Vector3f(0.35F, 0.4F, 0.55F));
 
     public final Vector3f primary;
     public final Vector3f secondary;
@@ -43,6 +46,9 @@ public enum Theme {
             case VOID -> KLItems.VOID_KATANA.get();
             case PURPLE -> KLItems.PURPLE_KATANA.get();
             case ATOMIC -> KLItems.ATOMIC_KATANA.get();
+            case FROST -> KLItems.FROST_KATANA.get();
+            case INFERNO -> KLItems.INFERNO_KATANA.get();
+            case SILENT -> KLItems.SILENT_KATANA.get();
         };
     }
 

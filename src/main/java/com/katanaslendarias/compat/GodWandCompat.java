@@ -36,12 +36,14 @@ public final class GodWandCompat {
             case "fuga" -> GodWandSkill.FUGA;
             case "purple" -> GodWandSkill.PURPLE;
             case "atomic" -> GodWandSkill.ATOMIC;
+            case "silent_gate" -> GodWandSkill.SILENT_GATE;
             default -> null;
         };
         if (s == null || !GodWandApi.isSkillEnabled(s)) {
             return false;
         }
-        Vec3 target = s == GodWandSkill.SUPERNOVA ? aim(p, 40) : aim(p, 60);
+        Vec3 lock = com.katanaslendarias.combat.KLUltimates.lockPos(p);
+        Vec3 target = lock != null ? lock : (s == GodWandSkill.SUPERNOVA ? aim(p, 40) : aim(p, 60));
         CastOptions opts = s == GodWandSkill.PURPLE ? CastOptions.defaults().withSubAction(CastOptions.PURPLE_NUKE) : CastOptions.defaults();
         return GodWandApi.castAsEntity(p, s, target, opts);
     }

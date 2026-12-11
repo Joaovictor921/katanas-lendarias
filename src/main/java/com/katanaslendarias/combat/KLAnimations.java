@@ -61,6 +61,10 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_ATOMIC;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_PURPLE;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_ATOMIC;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_FROST;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_INFERNO;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SILENT;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SILENT;
 
     private KLAnimations() {
     }
@@ -312,6 +316,33 @@ public final class KLAnimations {
         }
         ua2.add(at(19.1F, KLUltimates::atomicDetonate));
         ULT_ATOMIC = ult(builder, "biped/skill/ult_atomic", root, 18.9F, 19.2F, 23.6F, 24.0F, false, ua2);
+
+        GW_SILENT = ult(builder, "biped/skill/gw_silent", root, 23.9F, 24.2F, 25.6F, 26.0F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "silent_gate"))));
+        List<AnimationEvent<?, ?>> uf = new ArrayList<>();
+        uf.add(at(0.3F, KLUltimates::frostStart));
+        for (int i = 0; i < 10; i++) {
+            final int k = i;
+            uf.add(at(1.0F + i * 0.62F, p -> KLUltimates.frostSpike(p, k)));
+        }
+        uf.add(at(7.6F, KLUltimates::frostEnd));
+        ULT_FROST = ult(builder, "biped/skill/ult_frost", root, 7.4F, 7.6F, 9.6F, 10.0F, false, uf);
+        List<AnimationEvent<?, ?>> ui = new ArrayList<>();
+        ui.add(at(0.3F, KLUltimates::infernoStart));
+        for (int i = 0; i < 11; i++) {
+            final int k = i;
+            ui.add(at(1.2F + i * 0.5F, p -> KLUltimates.meteor(p, k)));
+        }
+        ui.add(at(6.9F, KLUltimates::infernoEnd));
+        ULT_INFERNO = ult(builder, "biped/skill/ult_inferno", root, 7.4F, 7.6F, 9.6F, 10.0F, false, ui);
+        List<AnimationEvent<?, ?>> usg = new ArrayList<>();
+        usg.add(at(0.3F, KLUltimates::silentOpen));
+        for (int i = 0; i < 20; i++) {
+            final int k = i;
+            usg.add(at(1.6F + i * 0.28F, p -> KLUltimates.silentVolley(p, k)));
+        }
+        usg.add(at(7.6F, KLUltimates::silentEnd));
+        ULT_SILENT = ult(builder, "biped/skill/ult_silent", root, 7.4F, 7.6F, 9.6F, 10.0F, false, usg);
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,

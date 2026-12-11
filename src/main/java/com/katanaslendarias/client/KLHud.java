@@ -11,6 +11,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,9 +40,11 @@ public final class KLHud {
     public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
     public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
     public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
-    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic"};
+    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent"};
 
     private static float charge;
+    /** entity the ultimate is locked on to, or -1 */
+    private static int lockId = -1;
     private static final long[] END = new long[3];
     private static final int[] TOTAL = {1, 1, 1};
     private static final int[] FLASH = {-100, -100, -100, -100};
@@ -91,10 +102,117 @@ public final class KLHud {
             }
         }
         while (ULTIMATE.consumeClick()) {
-            if (katana) {
-                PacketDistributor.sendToServer(new UltPayloads.Request());
+            if (!katana) {
+                continue;
+            }
+            if (lockId >= 0) {
+                lockId = -1;
+                mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.4F, 0.6F);
+                continue;
+            }
+            boolean full = mc.player.isCreative() || charge >= 100.0F;
+            LivingEntity t = full ? pick(mc) : null;
+            if (t != null) {
+                lockId = t.getId();
+                mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
+            } else {
+                PacketDistributor.sendToServer(new UltPayloads.Request(-1));
             }
         }
+        if (lockId >= 0) {
+            Entity t = mc.level.getEntity(lockId);
+            if (!katana || !(t instanceof LivingEntity le) || !le.isAlive() || le.distanceTo(mc.player) > 64) {
+                lockId = -1;
+            }
+        }
+    }
+
+    /** the living thing under the crosshair, or the one closest to it within a narrow cone */
+    private static LivingEntity pick(Minecraft mc) {
+        if (mc.crosshairPickEntity instanceof LivingEntity le && le.isAlive()) {
+            return le;
+        }
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 look = mc.player.getLookAngle();
+        LivingEntity best = null;
+        double bestDot = 0.95;
+        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(48), e -> e != mc.player && e.isAlive())) {
+            double dot = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(eye).normalize().dot(look);
+            if (dot > bestDot && mc.player.hasLineOfSight(e)) {
+                bestDot = dot;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** used by the dev auto test */
+    public static void lockOn(int id) {
+        lockId = id;
+    }
+
+    public static void fireLocked() {
+        if (lockId >= 0) {
+            PacketDistributor.sendToServer(new UltPayloads.Request(lockId));
+            lockId = -1;
+        }
+    }
+
+    public static boolean locked() {
+        return lockId >= 0;
+    }
+
+    /** keep the camera glued to the locked target */
+    @SubscribeEvent
+    public static void follow(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (lockId < 0 || mc.player == null || mc.level == null || !(mc.level.getEntity(lockId) instanceof LivingEntity t)) {
+            return;
+        }
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Vec3 d = t.getPosition(pt).add(0, t.getBbHeight() * 0.6, 0).subtract(mc.player.getEyePosition(pt));
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        float y = Mth.rotLerp(0.5F, mc.player.getYRot(), yaw);
+        float x = Mth.lerp(0.5F, mc.player.getXRot(), pitch);
+        mc.player.setYRot(y);
+        mc.player.yRotO = y;
+        mc.player.setXRot(x);
+        mc.player.xRotO = x;
+    }
+
+    /** left click while locked releases the ultimate on the target */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void click(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (lockId < 0 || mc.player == null || mc.screen != null || event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || event.getAction() != GLFW.GLFW_PRESS) {
+            return;
+        }
+        event.setCanceled(true);
+        PacketDistributor.sendToServer(new UltPayloads.Request(lockId));
+        lockId = -1;
+    }
+
+    private static void reticle(GuiGraphics g, Minecraft mc) {
+        if (lockId < 0 || !(mc.level.getEntity(lockId) instanceof LivingEntity t)) {
+            return;
+        }
+        int cx = g.guiWidth() / 2;
+        int cy = g.guiHeight() / 2;
+        int s = 11 + Math.round(2 * Mth.sin((mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(true)) * 0.4F));
+        int c = 0xFFFF3A4A;
+        int l = 5;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                int x = cx + sx * s;
+                int y = cy + sy * s;
+                g.fill(Math.min(x, x - sx * l), y, Math.max(x, x - sx * l) + 1, y + 1, c);
+                g.fill(x, Math.min(y, y - sy * l), x + 1, Math.max(y, y - sy * l) + 1, c);
+            }
+        }
+        g.fill(cx, cy, cx + 1, cy + 1, c);
+        g.drawCenteredString(mc.font, t.getDisplayName(), cx, cy + s + 6, 0xFFFFFFFF);
+        g.drawCenteredString(mc.font, Component.translatable("hud.katanaslendarias.lock_hint"), cx, cy + s + 17, 0xFFFFD27A);
     }
 
     private static ResourceLocation tex(String name) {
@@ -108,6 +226,7 @@ public final class KLHud {
             return;
         }
         GuiGraphics g = event.getGuiGraphics();
+        reticle(g, mc);
         String th = THEMES[katana.theme().ordinal()];
         long now = mc.level.getGameTime();
         int x = 8;

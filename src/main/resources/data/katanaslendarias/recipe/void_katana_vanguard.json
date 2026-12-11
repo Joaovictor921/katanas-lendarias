@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "vanguard"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  X",
+    " C ",
+    "H  "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "C": {
+      "item": "vanguard:celestite_ingot"
+    },
+    "H": {
+      "tag": "c:rods/astralite"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:void_katana",
+    "count": 1
+  }
+}

@@ -42,5 +42,18 @@
   "item.katanaslendarias.atomic_katana": "Atomic Katana",
   "item.katanaslendarias.atomic_katana.lore": "A blade that hums with the heart of a star.",
   "item.katanaslendarias.atomic_katana.skill": "Thousand Storm Cuts",
-  "item.katanaslendarias.atomic_katana.ult": "I am Atomic"
+  "item.katanaslendarias.atomic_katana.ult": "I am Atomic",
+  "item.katanaslendarias.frost_katana": "Glacial Katana",
+  "item.katanaslendarias.frost_katana.lore": "Its edge never thaws.",
+  "item.katanaslendarias.frost_katana.skill": "Thousand Storm Cuts",
+  "item.katanaslendarias.frost_katana.ult": "Ice Age",
+  "item.katanaslendarias.inferno_katana": "Infernal Katana",
+  "item.katanaslendarias.inferno_katana.lore": "Forged in the heart of a volcano.",
+  "item.katanaslendarias.inferno_katana.skill": "Crimson Crescent",
+  "item.katanaslendarias.inferno_katana.ult": "Meteor Rain",
+  "item.katanaslendarias.silent_katana": "Silent Gate Katana",
+  "item.katanaslendarias.silent_katana.lore": "A thousand gates open without a sound.",
+  "item.katanaslendarias.silent_katana.skill": "Golden Gate",
+  "item.katanaslendarias.silent_katana.ult": "Silent Gate",
+  "hud.katanaslendarias.lock_hint": "Left click: release ultimate  ·  V: cancel"
 }

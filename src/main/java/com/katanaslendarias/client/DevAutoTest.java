@@ -92,7 +92,20 @@ public final class DevAutoTest {
             }
         });
         int t = 30;
-        String[] katanas = {"purple_katana", "atomic_katana"};
+        at(25, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                boolean book = sp.getInventory().items.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.WRITTEN_BOOK));
+                var rm = server.getRecipeManager();
+                KatanasLendarias.LOGGER.info("KLTEST book={} vanguardOre={} astral={} vanilla={}", book,
+                    rm.byKey(KatanasLendarias.id("aurum_katana_vanguard")).isPresent(),
+                    rm.byKey(KatanasLendarias.id("aurum_katana_astral_forging")).isPresent(),
+                    rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
+            });
+        });
+        String[] katanas = {"frost_katana", "inferno_katana", "silent_katana"};
         for (String k : katanas) {
             final int base = t;
             at(base, () -> {
@@ -111,15 +124,19 @@ public final class DevAutoTest {
                 });
                 at(base + st[0] + 12, () -> shot(k + "_power" + slot));
             }
-            at(base + 80, () -> {
+            at(base + 66, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                MinecraftServer server = mc.getSingleplayerServer();
-                server.execute(() -> com.katanaslendarias.combat.KLUltimates.tryUltimate(server.getPlayerList().getPlayer(mc.player.getUUID())));
+                mc.player.setYRot(70);
+                mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mc.player.getBoundingBox().inflate(20))
+                    .stream().min(java.util.Comparator.comparingDouble(e -> -e.distanceToSqr(mc.player))).ifPresent(e -> KLHud.lockOn(e.getId()));
             });
-            for (int sh : new int[]{40, 160, 290, 302, 330, 382, 392, 420}) {
+            at(base + 76, () -> shot(k + "_lock"));
+            at(base + 80, KLHud::fireLocked);
+            int[] shots = k.startsWith("silent") ? new int[]{60, 200, 400, 490, 505, 540} : new int[]{30, 70, 110, 140, 150, 165, 185};
+            for (int sh : shots) {
                 at(base + 80 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
             }
-            t = base + 80 + 500;
+            t = base + 80 + (k.startsWith("silent") ? 600 : 230);
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

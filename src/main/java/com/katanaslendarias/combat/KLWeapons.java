@@ -23,6 +23,9 @@ public final class KLWeapons {
     public static final DeferredWeapon STORM = PRESETS.registerWeapon("storm_katana", () -> katana(KLMovesets.STORM, 0.6F));
     public static final DeferredWeapon VOID = PRESETS.registerWeapon("void_katana", () -> katana(KLMovesets.VOID, 1.0F));
     public static final DeferredWeapon PURPLE = PRESETS.registerWeapon("purple_katana", () -> katana(KLMovesets.PURPLE, 1.0F));
+    public static final DeferredWeapon FROST = PRESETS.registerWeapon("frost_katana", () -> katana(KLMovesets.FROST, 1.0F));
+    public static final DeferredWeapon INFERNO = PRESETS.registerWeapon("inferno_katana", () -> katana(KLMovesets.INFERNO, 1.2F));
+    public static final DeferredWeapon SILENT = PRESETS.registerWeapon("silent_katana", () -> katana(KLMovesets.SILENT, 1.0F));
     public static final DeferredWeapon ATOMIC = PRESETS.registerWeapon("atomic_katana", () -> katana(KLMovesets.ATOMIC, 1.2F));
 
     private static WeaponCapability.Builder katana(DeferredMoveset moveset, float impact) {

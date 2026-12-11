@@ -22,9 +22,10 @@ public final class UltPayloads {
     }
 
     /** client -> server: the ultimate key was pressed */
-    public record Request() implements CustomPacketPayload {
+    /** client -> server: start the ultimate; target is the locked-on entity id or -1 */
+    public record Request(int target) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(KatanasLendarias.id("ult_request"));
-        public static final StreamCodec<ByteBuf, Request> CODEC = StreamCodec.unit(new Request());
+        public static final StreamCodec<ByteBuf, Request> CODEC = ByteBufCodecs.VAR_INT.map(Request::new, Request::target);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
