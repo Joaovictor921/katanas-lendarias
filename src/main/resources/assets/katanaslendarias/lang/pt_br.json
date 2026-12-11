@@ -55,5 +55,18 @@
   "item.katanaslendarias.silent_katana.lore": "Mil portões se abrem sem um som.",
   "item.katanaslendarias.silent_katana.skill": "Portão Dourado",
   "item.katanaslendarias.silent_katana.ult": "Portão Silencioso",
-  "hud.katanaslendarias.lock_hint": "Clique esquerdo: soltar ultimate  ·  V: cancelar"
+  "hud.katanaslendarias.lock_hint": "Clique esquerdo: soltar ultimate  ·  V: cancelar",
+  "item.katanaslendarias.gravity_katana": "Katana da Singularidade",
+  "item.katanaslendarias.gravity_katana.lore": "Ela dobra o céu em volta do seu fio.",
+  "item.katanaslendarias.gravity_katana.skill": "Eclipse do Vazio",
+  "item.katanaslendarias.gravity_katana.ult": "Singularidade",
+  "item.katanaslendarias.terra_katana": "Katana do Terremoto",
+  "item.katanaslendarias.terra_katana.lore": "Pesada como uma montanha.",
+  "item.katanaslendarias.terra_katana.skill": "Meia-Lua Carmesim",
+  "item.katanaslendarias.terra_katana.ult": "Perfuração da Terra",
+  "item.katanaslendarias.dominion_katana": "Katana do Domínio",
+  "item.katanaslendarias.dominion_katana.lore": "Todo bloco obedece ao seu mestre.",
+  "item.katanaslendarias.dominion_katana.skill": "Portão Dourado",
+  "item.katanaslendarias.dominion_katana.ult": "Domínio dos Blocos",
+  "hud.katanaslendarias.aim_hint": "Escolha o alvo · Clique esquerdo: soltar (%ss)"
 }

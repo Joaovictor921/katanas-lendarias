@@ -11,9 +11,9 @@ public final class UltPayloads {
     }
 
     /** server -> client: current ultimate charge (0..100) */
-    public record Sync(float charge) implements CustomPacketPayload {
+    public record Sync(float charge, int aim) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(KatanasLendarias.id("ult_sync"));
-        public static final StreamCodec<ByteBuf, Sync> CODEC = ByteBufCodecs.FLOAT.map(Sync::new, Sync::charge);
+        public static final StreamCodec<ByteBuf, Sync> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Sync::charge, ByteBufCodecs.VAR_INT, Sync::aim, Sync::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

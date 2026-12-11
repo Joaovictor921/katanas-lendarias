@@ -34,6 +34,9 @@ public final class GuideBook {
         {Theme.FROST, Items.BLUE_ICE, Items.NETHER_STAR, Items.BREEZE_ROD},
         {Theme.INFERNO, Items.MAGMA_BLOCK, Items.NETHER_STAR, Items.BLAZE_ROD},
         {Theme.SILENT, Items.CHISELED_QUARTZ_BLOCK, Items.ECHO_SHARD, Items.END_ROD},
+        {Theme.GRAVITY, Items.OBSIDIAN, Items.NETHER_STAR, Items.END_ROD},
+        {Theme.TERRA, Items.CHISELED_STONE_BRICKS, Items.NETHER_STAR, Items.BREEZE_ROD},
+        {Theme.DOMINION, Items.LODESTONE, Items.NETHER_STAR, Items.BLAZE_ROD},
     };
 
     private GuideBook() {
@@ -68,8 +71,8 @@ public final class GuideBook {
             .append(t("Lâminas lendárias com combos do Epic Fight, poderes e uma ultimate cada.\n\n"))
             .append(t("Segure uma katana para ver os botões no canto inferior esquerdo da tela."))));
         pages.add(Filterable.passThrough(t("§lControles§r\n\n§2X§r  Dash\n§2B§r  Poder 1\n§2N§r  Poder 2\n§2V§r  Ultimate\n\n")
-            .append(t("A ultimate carrega batendo. Com ela cheia, mire num mob e aperte §2V§r: a mira gruda nele. "))
-            .append(t("§2Clique esquerdo§r solta a ultimate nele. §2V§r de novo cancela."))));
+            .append(t("A ultimate carrega batendo. Com ela cheia, aperte §2V§r: você sobe no ar e tem 8s para escolher o alvo. "))
+            .append(t("Mire num mob e use o §2clique esquerdo§r (ou §2V§r) para soltar. Você não toma dano de queda depois."))));
         if (vanguard) {
             pages.add(Filterable.passThrough(t("§lForja com o Vanguard§r\n\n")
                 .append(t("§61) Minérios§r (bancada, na diagonal):\nponta: bloco da katana\nmeio: Lingote de Celestita\ncabo: Barra de Astralita\n\n"))

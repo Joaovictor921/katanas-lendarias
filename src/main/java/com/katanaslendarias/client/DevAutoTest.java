@@ -77,7 +77,8 @@ public final class DevAutoTest {
 
     private static void build() {
         at(10, () -> {
-            cmd("gamemode creative");
+            cmd("gamemode survival");
+            cmd("effect give @s minecraft:saturation 9999 10 true");
             cmd("time set 6000");
             cmd("weather clear");
             cmd("gamerule doDaylightCycle false");
@@ -105,7 +106,7 @@ public final class DevAutoTest {
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
-        String[] katanas = {"frost_katana", "inferno_katana", "silent_katana"};
+        String[] katanas = {"gravity_katana", "terra_katana", "dominion_katana"};
         for (String k : katanas) {
             final int base = t;
             at(base, () -> {
@@ -124,19 +125,25 @@ public final class DevAutoTest {
                 });
                 at(base + st[0] + 12, () -> shot(k + "_power" + slot));
             }
-            at(base + 66, () -> {
+            at(base + 70, DevAutoTest::dummies);
+            at(base + 80, () -> {
                 Minecraft mc = Minecraft.getInstance();
-                mc.player.setYRot(70);
-                mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mc.player.getBoundingBox().inflate(20))
-                    .stream().min(java.util.Comparator.comparingDouble(e -> -e.distanceToSqr(mc.player))).ifPresent(e -> KLHud.lockOn(e.getId()));
+                MinecraftServer server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    com.katanaslendarias.combat.KLUltimates.setCharge(sp, 100);
+                    com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
+                });
             });
-            at(base + 76, () -> shot(k + "_lock"));
-            at(base + 80, KLHud::fireLocked);
-            int[] shots = k.startsWith("silent") ? new int[]{60, 200, 400, 490, 505, 540} : new int[]{30, 70, 110, 140, 150, 165, 185};
+            at(base + 112, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
+            at(base + 110, () -> shot(k + "_aim"));
+            at(base + 125, KLHud::release);
+            int[] shots = {20, 60, 100, 150, 162, 180, 215, 300};
             for (int sh : shots) {
                 at(base + 80 + sh, () -> shot(k + "_ult_" + String.format("%03d", sh)));
             }
-            t = base + 80 + (k.startsWith("silent") ? 600 : 230);
+            at(base + 380, () -> KatanasLendarias.LOGGER.info("KLTEST {} landed hp={} y={}", k, Minecraft.getInstance().player.getHealth(), Minecraft.getInstance().player.getY()));
+            t = base + 400;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

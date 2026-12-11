@@ -15,7 +15,7 @@ Addon para **Epic Fight** (NeoForge **1.21.1**) com quatro katanas lendárias em
 | X | Dash |
 | B | Poder 1 |
 | N | Poder 2 |
-| V | Ultimate (com a ultimate cheia: mire num mob e aperte V para travar a mira; clique esquerdo solta; V de novo cancela) |
+| V | Ultimate: com a barra cheia você sobe no ar e tem 8s para escolher o alvo; clique esquerdo (ou V) solta. Sem dano de queda depois. |
 
 Os botões aparecem no canto inferior esquerdo (estilo Vanguard), com recarga e tecla. Funciona junto com o mod Vanguard.
 
@@ -47,3 +47,10 @@ As poses de conjuração foram adaptadas das animações do *God Wand: Animation
 Ao entrar no mundo pela primeira vez você recebe o livro **Katanas Lendárias** com as receitas.
 - **Com o Vanguard:** na bancada, bloco da katana + Lingote de Celestita + Barra de Astralita (na diagonal), ou na **Forja Astral**: Espada de Netherite + Barra de Astralita com o bloco da katana como catalisador.
 - **Sem o Vanguard:** na bancada, bloco da katana + item raro + vara (na diagonal).
+
+## Novas katanas (0.8.0)
+- **Katana da Singularidade**: Poço Gravitacional (B), Esmagamento (N), ultimate Singularidade (do God Wand).
+- **Katana do Terremoto**: Espinhos de Pedra (B), Terremoto (N), ultimate Perfuração da Terra (do God Wand).
+- **Katana do Domínio**: Rajada de Blocos (B), Escudo de Pedra (N), ultimate Domínio dos Blocos (do God Wand).
+
+Sem o God Wand, as três usam versões próprias da ultimate.

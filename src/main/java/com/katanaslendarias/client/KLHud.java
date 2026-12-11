@@ -40,11 +40,13 @@ public final class KLHud {
     public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
     public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
     public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
-    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent"};
+    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent", "gravity", "terra", "dominion"};
 
     private static float charge;
-    /** entity the ultimate is locked on to, or -1 */
-    private static int lockId = -1;
+    /** client game time at which the in-air target choice ends (0 = not choosing) */
+    private static long aimEnd;
+    /** the enemy under the reticle while choosing, or -1 */
+    private static int candidate = -1;
     private static final long[] END = new long[3];
     private static final int[] TOTAL = {1, 1, 1};
     private static final int[] FLASH = {-100, -100, -100, -100};
@@ -53,8 +55,25 @@ public final class KLHud {
     private KLHud() {
     }
 
-    public static void setCharge(float c) {
+    public static void sync(float c, int aim) {
         charge = c;
+        Minecraft mc = Minecraft.getInstance();
+        aimEnd = aim > 0 && mc.level != null ? mc.level.getGameTime() + aim : 0;
+        if (aim <= 0) {
+            candidate = -1;
+        }
+    }
+
+    public static boolean aiming() {
+        Minecraft mc = Minecraft.getInstance();
+        return aimEnd > 0 && mc.level != null && mc.level.getGameTime() < aimEnd;
+    }
+
+    /** releases the ultimate on the enemy under the reticle (or the point you are looking at) */
+    public static void release() {
+        PacketDistributor.sendToServer(new UltPayloads.Request(candidate >= 0 ? candidate : -2));
+        aimEnd = 0;
+        candidate = -1;
     }
 
     public static void cooldown(int slot, int left, int total) {
@@ -102,28 +121,19 @@ public final class KLHud {
             }
         }
         while (ULTIMATE.consumeClick()) {
-            if (!katana) {
-                continue;
-            }
-            if (lockId >= 0) {
-                lockId = -1;
-                mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.4F, 0.6F);
-                continue;
-            }
-            boolean full = mc.player.isCreative() || charge >= 100.0F;
-            LivingEntity t = full ? pick(mc) : null;
-            if (t != null) {
-                lockId = t.getId();
-                mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
-            } else {
+            if (aiming()) {
+                release();
+            } else if (katana) {
                 PacketDistributor.sendToServer(new UltPayloads.Request(-1));
             }
         }
-        if (lockId >= 0) {
-            Entity t = mc.level.getEntity(lockId);
-            if (!katana || !(t instanceof LivingEntity le) || !le.isAlive() || le.distanceTo(mc.player) > 64) {
-                lockId = -1;
+        if (aiming()) {
+            LivingEntity t = pick(mc);
+            int id = t != null ? t.getId() : -1;
+            if (id != candidate && id >= 0) {
+                mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.8F);
             }
+            candidate = id;
         }
     }
 
@@ -146,61 +156,46 @@ public final class KLHud {
         return best;
     }
 
-    /** used by the dev auto test */
-    public static void lockOn(int id) {
-        lockId = id;
-    }
-
-    public static void fireLocked() {
-        if (lockId >= 0) {
-            PacketDistributor.sendToServer(new UltPayloads.Request(lockId));
-            lockId = -1;
-        }
-    }
-
-    public static boolean locked() {
-        return lockId >= 0;
-    }
-
-    /** keep the camera glued to the locked target */
+    /** soft aim assist: the camera leans on the enemy under the reticle while choosing */
     @SubscribeEvent
     public static void follow(RenderFrameEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (lockId < 0 || mc.player == null || mc.level == null || !(mc.level.getEntity(lockId) instanceof LivingEntity t)) {
+        if (!aiming() || candidate < 0 || mc.player == null || !(mc.level.getEntity(candidate) instanceof LivingEntity t)) {
             return;
         }
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         Vec3 d = t.getPosition(pt).add(0, t.getBbHeight() * 0.6, 0).subtract(mc.player.getEyePosition(pt));
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
-        float y = Mth.rotLerp(0.5F, mc.player.getYRot(), yaw);
-        float x = Mth.lerp(0.5F, mc.player.getXRot(), pitch);
+        float y = Mth.rotLerp(0.12F, mc.player.getYRot(), yaw);
+        float x = Mth.lerp(0.12F, mc.player.getXRot(), pitch);
         mc.player.setYRot(y);
         mc.player.yRotO = y;
         mc.player.setXRot(x);
         mc.player.xRotO = x;
     }
 
-    /** left click while locked releases the ultimate on the target */
+    /** left click while choosing releases the ultimate */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void click(InputEvent.MouseButton.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (lockId < 0 || mc.player == null || mc.screen != null || event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || event.getAction() != GLFW.GLFW_PRESS) {
+        if (!aiming() || mc.player == null || mc.screen != null || event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || event.getAction() != GLFW.GLFW_PRESS) {
             return;
         }
         event.setCanceled(true);
-        PacketDistributor.sendToServer(new UltPayloads.Request(lockId));
-        lockId = -1;
+        release();
     }
 
     private static void reticle(GuiGraphics g, Minecraft mc) {
-        if (lockId < 0 || !(mc.level.getEntity(lockId) instanceof LivingEntity t)) {
+        if (!aiming()) {
             return;
         }
+        LivingEntity t = candidate >= 0 && mc.level.getEntity(candidate) instanceof LivingEntity le ? le : null;
         int cx = g.guiWidth() / 2;
         int cy = g.guiHeight() / 2;
-        int s = 11 + Math.round(2 * Mth.sin((mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(true)) * 0.4F));
-        int c = 0xFFFF3A4A;
+        float time = mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(true);
+        int s = (t != null ? 11 : 16) + Math.round(2 * Mth.sin(time * 0.4F));
+        int c = t != null ? 0xFFFF3A4A : 0xCCFFFFFF;
         int l = 5;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
@@ -211,8 +206,11 @@ public final class KLHud {
             }
         }
         g.fill(cx, cy, cx + 1, cy + 1, c);
-        g.drawCenteredString(mc.font, t.getDisplayName(), cx, cy + s + 6, 0xFFFFFFFF);
-        g.drawCenteredString(mc.font, Component.translatable("hud.katanaslendarias.lock_hint"), cx, cy + s + 17, 0xFFFFD27A);
+        int secs = (int) Math.ceil((aimEnd - mc.level.getGameTime()) / 20.0);
+        if (t != null) {
+            g.drawCenteredString(mc.font, t.getDisplayName(), cx, cy + s + 6, 0xFFFFFFFF);
+        }
+        g.drawCenteredString(mc.font, Component.translatable("hud.katanaslendarias.aim_hint", secs), cx, cy + s + 17, 0xFFFFD27A);
     }
 
     private static ResourceLocation tex(String name) {

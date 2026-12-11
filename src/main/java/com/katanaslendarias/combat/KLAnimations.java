@@ -65,6 +65,12 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_INFERNO;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SILENT;
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SILENT;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SINGULARITY;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_EARTH;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_DOMINION;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_GRAVITY;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_TERRA;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_DOMINION;
 
     private KLAnimations() {
     }
@@ -343,6 +349,16 @@ public final class KLAnimations {
         }
         usg.add(at(7.6F, KLUltimates::silentEnd));
         ULT_SILENT = ult(builder, "biped/skill/ult_silent", root, 7.4F, 7.6F, 9.6F, 10.0F, false, usg);
+
+        GW_SINGULARITY = ult(builder, "biped/skill/gw_singularity", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
+            List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "singularity"))));
+        GW_EARTH = ult(builder, "biped/skill/gw_earth", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
+            List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "earth_drill"))));
+        GW_DOMINION = ult(builder, "biped/skill/gw_dominion", root, 5.4F, 5.6F, 7.6F, 8.0F, false,
+            List.of(at(5.6F, p -> KLUltimates.godWandCast(p, "block_dominion"))));
+        ULT_GRAVITY = ult(builder, "biped/skill/ult_gravity", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.GRAVITY));
+        ULT_TERRA = ult(builder, "biped/skill/ult_terra", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.TERRA));
+        ULT_DOMINION = ult(builder, "biped/skill/ult_dominion", root, 5.4F, 5.6F, 7.6F, 8.0F, false, own(com.katanaslendarias.item.Theme.DOMINION));
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,
@@ -363,5 +379,16 @@ public final class KLAnimations {
             }
             return anim.addEvents(events.toArray(new AnimationEvent<?, ?>[0]));
         });
+    }
+
+    private static List<AnimationEvent<?, ?>> own(com.katanaslendarias.item.Theme t) {
+        List<AnimationEvent<?, ?>> l = new ArrayList<>();
+        l.add(at(0.3F, p -> KLUltimates.newStart(p, t)));
+        for (int i = 0; i < 10; i++) {
+            final int k = i;
+            l.add(at(0.8F + i * 0.45F, p -> KLUltimates.newPulse(p, t, k)));
+        }
+        l.add(at(5.6F, p -> KLUltimates.newEnd(p, t)));
+        return l;
     }
 }

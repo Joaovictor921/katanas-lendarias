@@ -37,6 +37,9 @@ public final class GodWandCompat {
             case "purple" -> GodWandSkill.PURPLE;
             case "atomic" -> GodWandSkill.ATOMIC;
             case "silent_gate" -> GodWandSkill.SILENT_GATE;
+            case "singularity" -> GodWandSkill.SINGULARITY;
+            case "earth_drill" -> GodWandSkill.EARTH_DRILL;
+            case "block_dominion" -> GodWandSkill.BLOCK_DOMINION;
             default -> null;
         };
         if (s == null || !GodWandApi.isSkillEnabled(s)) {
@@ -44,7 +47,16 @@ public final class GodWandCompat {
         }
         Vec3 lock = com.katanaslendarias.combat.KLUltimates.lockPos(p);
         Vec3 target = lock != null ? lock : (s == GodWandSkill.SUPERNOVA ? aim(p, 40) : aim(p, 60));
-        CastOptions opts = s == GodWandSkill.PURPLE ? CastOptions.defaults().withSubAction(CastOptions.PURPLE_NUKE) : CastOptions.defaults();
+        CastOptions opts = switch (s) {
+            case PURPLE -> CastOptions.defaults().withSubAction(CastOptions.PURPLE_NUKE);
+            case SINGULARITY, EARTH_DRILL -> CastOptions.defaults().withChargeLevel(4);
+            case BLOCK_DOMINION -> CastOptions.defaults().withSubAction(CastOptions.DOMINION_VOLLEY);
+            default -> CastOptions.defaults();
+        };
+        net.minecraft.world.entity.LivingEntity locked = com.katanaslendarias.combat.KLUltimates.lockEntity(p);
+        if (locked != null && GodWandApi.castAsEntity(p, s, locked, opts)) {
+            return true;
+        }
         return GodWandApi.castAsEntity(p, s, target, opts);
     }
 }

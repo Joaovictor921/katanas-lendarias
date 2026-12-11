@@ -24,6 +24,9 @@ public final class KLMovesets {
     public static final DeferredMoveset FROST = MOVESETS.registerMoveset("frost_katana", () -> base(() -> KLSkills.STORM_FLURRY.get()));
     public static final DeferredMoveset INFERNO = MOVESETS.registerMoveset("inferno_katana", () -> base(() -> KLSkills.CRIMSON_CRESCENT.get()));
     public static final DeferredMoveset SILENT = MOVESETS.registerMoveset("silent_katana", () -> base(() -> KLSkills.GOLDEN_GATE.get()));
+    public static final DeferredMoveset GRAVITY = MOVESETS.registerMoveset("gravity_katana", () -> base(() -> KLSkills.VOID_ECLIPSE.get()));
+    public static final DeferredMoveset TERRA = MOVESETS.registerMoveset("terra_katana", () -> base(() -> KLSkills.CRIMSON_CRESCENT.get()));
+    public static final DeferredMoveset DOMINION = MOVESETS.registerMoveset("dominion_katana", () -> base(() -> KLSkills.GOLDEN_GATE.get()));
     public static final DeferredMoveset ATOMIC = MOVESETS.registerMoveset("atomic_katana", () -> base(() -> KLSkills.STORM_FLURRY.get()));
 
     private static Moveset.Builder base(Supplier<? extends Skill> innate) {

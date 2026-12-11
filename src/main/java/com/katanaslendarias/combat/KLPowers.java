@@ -148,6 +148,9 @@ public final class KLPowers {
                     case FROST -> iceLance(p, level);
                     case INFERNO -> fireball(p, level);
                     case SILENT -> gateShot(p, level);
+                    case GRAVITY -> gravityWell(p, level);
+                    case TERRA -> stoneSpikes(p, level);
+                    case DOMINION -> blockVolley(p, level);
                 }
             }
             default -> {
@@ -161,6 +164,9 @@ public final class KLPowers {
                     case FROST -> frostNova(p, level);
                     case INFERNO -> flameWheel(p, level);
                     case SILENT -> silentStep(p, level);
+                    case GRAVITY -> gravityCrush(p, level);
+                    case TERRA -> quake(p, level);
+                    case DOMINION -> stoneShield(p, level);
                 }
             }
         }
@@ -489,6 +495,124 @@ public final class KLPowers {
         fx(level, GATE, p.position().add(0, 1, 0), KLEffects.forward(p), 1.2F, 0, Theme.SILENT, 14);
         play(p, KLAnimations.CUT2);
         sound(level, from, SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.6F);
+    }
+
+    // ------------------------------------------------------------------ Singularidade
+
+    /** B: a gravity well at your aim drags enemies together */
+    private static void gravityWell(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 c = aim(p, 18).add(0, 0.6, 0);
+        fx(level, BLACK_HOLE, c, Vec3.ZERO, 1.2F, 0, Theme.GRAVITY, 70);
+        fx(level, RING, c, UP, 6.0F, 0, Theme.GRAVITY, 16);
+        sound(level, c, SoundEvents.PORTAL_TRIGGER, 0.8F, 1.6F);
+        for (int i = 0; i < 7; i++) {
+            later(level, 3 + i * 9, () -> {
+                for (LivingEntity e : KLEffects.enemiesAround(p, c, 10)) {
+                    Vec3 pull = c.subtract(e.position()).normalize().scale(0.7);
+                    e.setDeltaMovement(pull.x, 0.15, pull.z);
+                    e.hurtMarked = true;
+                }
+                KLEffects.damageArea(p, c, 2.0, 0.3F);
+            });
+        }
+    }
+
+    /** N: lifts every enemy around you, then slams them into the ground */
+    private static void gravityCrush(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        List<LivingEntity> hit = KLEffects.enemiesAround(p, p.position(), 8);
+        fx(level, RING, p.position().add(0, 0.1, 0), UP, 8.0F, 0, Theme.GRAVITY, 14);
+        for (LivingEntity e : hit) {
+            e.setDeltaMovement(0, 1.1, 0);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.SHULKER_SHOOT, 1.5F, 0.5F);
+        later(level, 16, () -> {
+            for (LivingEntity e : hit) {
+                e.setDeltaMovement(0, -2.5, 0);
+                e.hurtMarked = true;
+                fx(level, DOME, e.position(), UP, 2.5F, 0, Theme.GRAVITY, 12);
+                KLEffects.hurt(p, e, KLEffects.baseDamage(p) * 1.4F);
+            }
+            sound(level, p.position(), SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.5F, 0.7F);
+        });
+    }
+
+    // ------------------------------------------------------------------ Terremoto
+
+    /** B: a line of stone spikes erupts toward your aim */
+    private static void stoneSpikes(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CLEAVE);
+        Vec3 f = KLEffects.forward(p);
+        for (int i = 1; i <= 7; i++) {
+            final int k = i;
+            later(level, 3 + i * 2, () -> {
+                Vec3 at = p.position().add(f.scale(k * 2.0));
+                fx(level, PILLAR, at.add(0, -1, 0), UP, 3.5F, 0.7F, Theme.TERRA, 16);
+                fx(level, SPARKS, at, UP, 14, 0.5F, Theme.TERRA, 12);
+                for (LivingEntity e : KLEffects.damageArea(p, at, 1.8, 0.7F)) {
+                    e.setDeltaMovement(e.getDeltaMovement().x, 0.8, e.getDeltaMovement().z);
+                    e.hurtMarked = true;
+                }
+                sound(level, at, SoundEvents.DRIPSTONE_BLOCK_BREAK, 1.5F, 0.6F);
+            });
+        }
+    }
+
+    /** N: an earthquake around you */
+    private static void quake(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            later(level, 2 + i * 8, () -> {
+                Vec3 c = p.position();
+                fx(level, RING, c.add(0, 0.1, 0), UP, 5.0F + k * 2.5F, 0, Theme.TERRA, 14);
+                fx(level, SHAKE, c, UP, 1.0F, 0, Theme.TERRA, 0);
+                for (LivingEntity e : KLEffects.damageArea(p, c, 5.0 + k * 2.5, 0.6F)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+                    e.setDeltaMovement(e.getDeltaMovement().x, 0.5, e.getDeltaMovement().z);
+                    e.hurtMarked = true;
+                }
+                sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.5F);
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ Dominio
+
+    /** B: four blocks of light fly from above you into your target */
+    private static void blockVolley(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            later(level, 4 + i * 4, () -> {
+                Vec3 from = p.position().add(Math.cos(k * 1.6) * 1.5, 3.5, Math.sin(k * 1.6) * 1.5);
+                Vec3 at = aim(p, 28);
+                fx(level, SUN, from, at, 0.35F, 0.9F, Theme.DOMINION, 7);
+                later(level, 6, () -> {
+                    fx(level, DOME, at, UP, 2.2F, 0, Theme.DOMINION, 10);
+                    KLEffects.damageArea(p, at, 2.4, 0.7F);
+                    sound(level, at, SoundEvents.STONE_BREAK, 1.5F, 0.6F);
+                });
+            });
+        }
+        sound(level, p.position(), SoundEvents.ILLUSIONER_CAST_SPELL, 1.0F, 1.2F);
+    }
+
+    /** N: blocks orbit you as a shield */
+    private static void stoneShield(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT2);
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 2));
+        p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 300, 2));
+        fx(level, SPIRAL, p.position(), UP, 2.0F, 0, Theme.DOMINION, 60);
+        fx(level, RING, p.position().add(0, 0.1, 0), UP, 5.0F, 0, Theme.DOMINION, 14);
+        for (LivingEntity e : KLEffects.enemiesAround(p, p.position(), 5)) {
+            Vec3 push = e.position().subtract(p.position()).normalize().scale(1.4);
+            e.setDeltaMovement(push.x, 0.4, push.z);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.ANVIL_PLACE, 1.0F, 0.6F);
     }
 
     /** N: a wave of nothingness throws everything away from you */

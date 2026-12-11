@@ -55,5 +55,18 @@
   "item.katanaslendarias.silent_katana.lore": "A thousand gates open without a sound.",
   "item.katanaslendarias.silent_katana.skill": "Golden Gate",
   "item.katanaslendarias.silent_katana.ult": "Silent Gate",
-  "hud.katanaslendarias.lock_hint": "Left click: release ultimate  ·  V: cancel"
+  "hud.katanaslendarias.lock_hint": "Left click: release ultimate  ·  V: cancel",
+  "item.katanaslendarias.gravity_katana": "Singularity Katana",
+  "item.katanaslendarias.gravity_katana.lore": "It bends the sky around its edge.",
+  "item.katanaslendarias.gravity_katana.skill": "Void Eclipse",
+  "item.katanaslendarias.gravity_katana.ult": "Singularity",
+  "item.katanaslendarias.terra_katana": "Earthquake Katana",
+  "item.katanaslendarias.terra_katana.lore": "Heavy as a mountain.",
+  "item.katanaslendarias.terra_katana.skill": "Crimson Crescent",
+  "item.katanaslendarias.terra_katana.ult": "Earth Drill",
+  "item.katanaslendarias.dominion_katana": "Dominion Katana",
+  "item.katanaslendarias.dominion_katana.lore": "Every block obeys its master.",
+  "item.katanaslendarias.dominion_katana.skill": "Golden Gate",
+  "item.katanaslendarias.dominion_katana.ult": "Block Dominion",
+  "hud.katanaslendarias.aim_hint": "Choose a target · Left click: release (%ss)"
 }

@@ -59,7 +59,7 @@ public final class KLUltimates {
 
     public static void setCharge(ServerPlayer p, float v) {
         p.getPersistentData().putFloat(CHARGE, Mth.clamp(v, 0, MAX));
-        PacketDistributor.sendToPlayer(p, new UltPayloads.Sync(charge(p)));
+        sync(p);
     }
 
     private static boolean inUltimate(LivingEntity e) {
@@ -101,17 +101,26 @@ public final class KLUltimates {
     }
 
     private static boolean usesGodWand(Theme t) {
-        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO;
+        return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO;  // the rest have a God Wand skill
     }
 
     /** where the locked-on enemy is while an ultimate is running, else null */
     @Nullable
     public static Vec3 lockPos(LivingEntity e) {
-        if (!e.getPersistentData().contains(LOCK) || !inUltimate(e)) {
+        if (!inUltimate(e)) {
             return null;
+        }
+        if (!e.getPersistentData().contains(LOCK)) {
+            return storedPoint(e);
         }
         net.minecraft.world.entity.Entity t = e.level().getEntity(e.getPersistentData().getInt(LOCK));
         return t instanceof LivingEntity le && le.isAlive() ? le.position().add(0, le.getBbHeight() * 0.5, 0) : null;
+    }
+
+    @Nullable
+    private static Vec3 storedPoint(LivingEntity e) {
+        CompoundTag pd = e.getPersistentData();
+        return pd.contains(LOCKPOS + "x") ? new Vec3(pd.getDouble(LOCKPOS + "x"), pd.getDouble(LOCKPOS + "y"), pd.getDouble(LOCKPOS + "z")) : null;
     }
 
     /** the centre of an ultimate: the locked enemy, or the ground a few blocks ahead */
@@ -124,16 +133,54 @@ public final class KLUltimates {
         return e.level() instanceof ServerLevel s ? ground(s, f.x, f.z) : f;
     }
 
+    private static final String AIM = "katanaslendarias_aim";
+    private static final String HOVER = "katanaslendarias_hover";
+    private static final String NOFALL = "katanaslendarias_nofall";
+    private static final String LOCKPOS = "katanaslendarias_lockpos";
+    /** how long the player hangs in the air choosing a target */
+    public static final int AIM_TICKS = 160;
+    private static final int RISE_TICKS = 12;
+
+    public static boolean aiming(LivingEntity e) {
+        return e.getPersistentData().getLong(AIM) > e.level().getGameTime();
+    }
+
+    private static void sync(ServerPlayer p) {
+        int aim = (int) Math.max(0, p.getPersistentData().getLong(AIM) - p.level().getGameTime());
+        PacketDistributor.sendToPlayer(p, new UltPayloads.Sync(charge(p), aim));
+    }
+
+    /** the locked enemy while an ultimate runs, or null */
+    @Nullable
+    public static LivingEntity lockEntity(LivingEntity e) {
+        if (!e.getPersistentData().contains(LOCK) || !inUltimate(e)) {
+            return null;
+        }
+        return e.level().getEntity(e.getPersistentData().getInt(LOCK)) instanceof LivingEntity le && le.isAlive() ? le : null;
+    }
+
+    private static Vec3 lookPoint(ServerPlayer p, double reach) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = eye.add(p.getLookAngle().scale(reach));
+        net.minecraft.world.phys.HitResult hit = p.level().clip(new net.minecraft.world.level.ClipContext(eye, end,
+            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? end : hit.getLocation();
+    }
+
+    /**
+     * V with a full bar: the player rises into the air (like the God Wand) and has a few seconds to choose who
+     * receives the ultimate; V or left click (the client sends the target) releases it.
+     */
     public static void tryUltimate(ServerPlayer sp, int targetId) {
-        if (!(sp.getMainHandItem().getItem() instanceof KatanaItem katana) || inUltimate(sp)) {
+        if (aiming(sp)) {
+            release(sp, targetId);
+            return;
+        }
+        if (!(sp.getMainHandItem().getItem() instanceof KatanaItem katana) || inUltimate(sp) || targetId != -1) {
             return;
         }
         if (!sp.isCreative() && charge(sp) < MAX) {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F, 0.6F);
-            return;
-        }
-        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
-        if (patch == null) {
             return;
         }
         boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded();
@@ -141,6 +188,48 @@ public final class KLUltimates {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F, 0.6F);
             return;
         }
+        CompoundTag pd = sp.getPersistentData();
+        long now = sp.level().getGameTime();
+        pd.putLong(AIM, now + AIM_TICKS);
+        pd.putLong(UNTIL, now + AIM_TICKS + 5);
+        pd.putBoolean(HOVER, true);
+        pd.putBoolean(NOFALL, true);
+        pd.remove(LOCK);
+        pd.remove(LOCKPOS + "x");
+        sp.setNoGravity(true);
+        setCharge(sp, 0);
+        sync(sp);
+        if (sp.level() instanceof ServerLevel level) {
+            Theme t = katana.theme();
+            fx(level, RING, sp.position().add(0, 0.1, 0), UP, 6.0F, 0, t, 18);
+            fx(level, PILLAR, sp.position(), UP, 10.0F, 0.6F, t, 16);
+            fx(level, AURA, sp.position(), UP, 1.2F, 0, t, AIM_TICKS);
+            play(level, sp.position(), SoundEvents.BEACON_ACTIVATE, 2.0F, 1.2F);
+            play(level, sp.position(), SoundEvents.ELYTRA_FLYING, 0.6F, 1.6F);
+        }
+    }
+
+    private static void release(ServerPlayer sp, int targetId) {
+        CompoundTag pd = sp.getPersistentData();
+        pd.remove(AIM);
+        sync(sp);
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+        if (!(sp.getMainHandItem().getItem() instanceof KatanaItem katana) || patch == null) {
+            pd.remove(UNTIL);
+            return;
+        }
+        net.minecraft.world.entity.Entity locked = targetId >= 0 ? sp.level().getEntity(targetId) : null;
+        if (locked instanceof LivingEntity le && le.isAlive() && le != sp && le.distanceTo(sp) < 128) {
+            pd.putInt(LOCK, targetId);
+            sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, le.getEyePosition());
+        } else {
+            pd.remove(LOCK);
+            Vec3 at = lookPoint(sp, 80);
+            pd.putDouble(LOCKPOS + "x", at.x);
+            pd.putDouble(LOCKPOS + "y", at.y);
+            pd.putDouble(LOCKPOS + "z", at.z);
+        }
+        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded();
         AnimationManager.AnimationAccessor<?> anim;
         int ticks;
         switch (katana.theme()) {
@@ -152,18 +241,54 @@ public final class KLUltimates {
             case FROST -> { anim = KLAnimations.ULT_FROST; ticks = 200; }
             case INFERNO -> { anim = KLAnimations.ULT_INFERNO; ticks = 200; }
             case SILENT -> { anim = gw ? KLAnimations.GW_SILENT : KLAnimations.ULT_SILENT; ticks = gw ? 520 : 200; }
+            case GRAVITY -> { anim = gw ? KLAnimations.GW_SINGULARITY : KLAnimations.ULT_GRAVITY; ticks = 170; }
+            case TERRA -> { anim = gw ? KLAnimations.GW_EARTH : KLAnimations.ULT_TERRA; ticks = 170; }
+            case DOMINION -> { anim = gw ? KLAnimations.GW_DOMINION : KLAnimations.ULT_DOMINION; ticks = 170; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
-        net.minecraft.world.entity.Entity locked = targetId >= 0 ? sp.level().getEntity(targetId) : null;
-        if (locked instanceof LivingEntity le && le.isAlive() && le != sp && le.distanceTo(sp) < 96) {
-            sp.getPersistentData().putInt(LOCK, targetId);
-            sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, le.getEyePosition());
-        } else {
-            sp.getPersistentData().remove(LOCK);
-        }
-        sp.getPersistentData().putLong(UNTIL, sp.level().getGameTime() + ticks);
+        pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
-        setCharge(sp, 0);
+    }
+
+    /** rising, hovering while aiming, staying up during the ultimate and the automatic release */
+    @SubscribeEvent
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) {
+            return;
+        }
+        CompoundTag pd = sp.getPersistentData();
+        if (!pd.getBoolean(HOVER)) {
+            return;
+        }
+        long now = sp.level().getGameTime();
+        if (aiming(sp)) {
+            long left = pd.getLong(AIM) - now;
+            long t = AIM_TICKS - left;
+            Vec3 v = sp.getDeltaMovement();
+            sp.setDeltaMovement(v.x * 0.6, t < RISE_TICKS ? 0.42 : 0.0, v.z * 0.6);
+            sp.hurtMarked = true;
+            sp.fallDistance = 0;
+            if (left <= 1) {
+                release(sp, -2);
+            }
+        } else if (inUltimate(sp)) {
+            sp.fallDistance = 0;
+        } else {
+            pd.remove(HOVER);
+            sp.setNoGravity(false);
+        }
+    }
+
+    /** whoever released an ultimate lands safely afterwards */
+    @SubscribeEvent
+    public static void onFall(net.neoforged.neoforge.event.entity.living.LivingFallEvent event) {
+        CompoundTag pd = event.getEntity().getPersistentData();
+        if (pd.getBoolean(NOFALL)) {
+            event.setCanceled(true);
+            if (!inUltimate(event.getEntity()) && !aiming(event.getEntity())) {
+                pd.remove(NOFALL);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -1177,5 +1302,83 @@ public final class KLUltimates {
         }
         play(level, c, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.8F);
         play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
+    }
+
+    // ================================================================== GRAVITY / TERRA / DOMINION (own versions without God Wand)
+    public static void newStart(LivingEntityPatch<?> patch, Theme t) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = focus(e);
+        fx(level, TINT, e.position(), UP, 0.3F, 0, t == Theme.GRAVITY ? NIGHT : t.palette(), 150);
+        fx(level, AURA, e.position(), UP, 1.4F, 0, t, 120);
+        fx(level, RING, c.add(0, 0.2, 0), UP, 10.0F, 0, t, 30);
+        if (t == Theme.GRAVITY) {
+            fx(level, BLACK_HOLE, c.add(0, 2, 0), Vec3.ZERO, 3.0F, 0, t, 110);
+        }
+        play(level, c, SoundEvents.BEACON_ACTIVATE, 3.0F, 0.6F);
+    }
+
+    public static void newPulse(LivingEntityPatch<?> patch, Theme t, int i) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = focus(e);
+        if (t == Theme.GRAVITY) {
+            for (LivingEntity x : enemies(e, c, 16)) {
+                Vec3 pull = c.subtract(x.position()).normalize().scale(0.6);
+                x.setDeltaMovement(pull.x, 0.12, pull.z);
+                x.hurtMarked = true;
+            }
+            fx(level, RING, c.add(0, 2, 0), UP, 9.0F - i * 0.6F, 0, t, 10);
+        } else if (t == Theme.TERRA) {
+            double r = 3.0 + i * 1.2;
+            for (int k = 0; k < 8; k++) {
+                double a = k * Math.PI / 4 + i * 0.3;
+                Vec3 at = ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
+                fx(level, PILLAR, at.add(0, -1, 0), UP, 4.0F, 0.8F, t, 18);
+            }
+            fx(level, SHAKE, c, UP, 1.2F, 0, t, 0);
+            for (LivingEntity x : enemies(e, c, r + 1)) {
+                KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.3F);
+                x.setDeltaMovement(x.getDeltaMovement().x, 0.5, x.getDeltaMovement().z);
+                x.hurtMarked = true;
+            }
+            play(level, c, SoundEvents.DRIPSTONE_BLOCK_BREAK, 2.0F, 0.5F);
+        } else {
+            double a = i * 2.39996;
+            Vec3 from = e.position().add(Math.cos(a) * 3, 5 + (i % 3), Math.sin(a) * 3);
+            Vec3 at = c.add(Math.cos(a * 1.3) * 1.5, 0, Math.sin(a * 1.3) * 1.5);
+            fx(level, SUN, from, at, 0.7F, 0.9F, t, 8);
+            KLPowers.later(level, 7, () -> {
+                fx(level, DOME, at, UP, 3.0F, 0, t, 12);
+                for (LivingEntity x : enemies(e, at, 3)) {
+                    KLEffects.hurt(e, x, KLEffects.baseDamage(e) * 0.5F);
+                }
+                play(level, at, SoundEvents.STONE_BREAK, 2.0F, 0.6F);
+            });
+        }
+    }
+
+    public static void newEnd(LivingEntityPatch<?> patch, Theme t) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = focus(e);
+        fx(level, DOME, c, UP, 14.0F, 0, t, 30);
+        fx(level, PILLAR, c, UP, 40.0F, 3.0F, t, 36);
+        fx(level, RING, c.add(0, 0.3, 0), UP, 20.0F, 0, t, 24);
+        fx(level, SPARKS, c.add(0, 2, 0), UP, 120, 1.6F, t, 26);
+        fx(level, FLASH, c, UP, 0.6F, 0, t, 0);
+        fx(level, SHAKE, c, UP, 3.5F, 0, t, 0);
+        blast(e, c, 14, 4.5F, t == Theme.GRAVITY ? -0.5 : 1.6);
+        play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.5F);
+        play(level, c, t == Theme.GRAVITY ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.MACE_SMASH_GROUND_HEAVY, 3.0F, 0.6F);
     }
 }
