@@ -136,6 +136,9 @@ dependencies {
 
     // Example mod dependency using a file as dependency
     implementation files("libs/epicfight.jar")
+    // optional: God Wand (MIT API) powers some ultimates when installed
+    compileOnly files("libs/godwand.jar")
+    localRuntime files("libs/godwand.jar")
 
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")

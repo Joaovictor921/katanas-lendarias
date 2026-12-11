@@ -31,3 +31,10 @@ Katanas lendarias para o Epic Fight: quatro laminas com combos proprios (giro de
     versionRange="[21.17.0,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="godwand"
+    type="optional"
+    versionRange="[1.8,)"
+    ordering="AFTER"
+    side="BOTH"

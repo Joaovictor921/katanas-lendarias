@@ -94,11 +94,11 @@ public final class DevAutoTest {
         int t = 30;
         String[] katanas = {"aurum_katana", "crimson_katana", "storm_katana", "void_katana"};
         int[][] shots = {
-            {30, 62, 84, 120, 180, 220, 246, 265, 281, 310, 340, 364, 390, 414, 426, 452, 462, 476, 500},
-            {20, 60, 90, 120, 161, 168},
-            {16, 32, 50, 70, 95, 105, 110, 124},
-            {16, 32, 60, 100, 146, 150, 162}};
-        int[] lengths = {540, 186, 164, 186};
+            {40, 120, 200, 250, 320, 400, 480},
+            {60, 160, 206, 240},
+            {32, 95, 110},
+            {60, 200, 350, 370, 400}};
+        int[] lengths = {540, 308, 164, 422};
         for (int ki = 0; ki < katanas.length; ki++) {
             String k = katanas[ki];
             final int base = t;

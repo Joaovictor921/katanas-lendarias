@@ -53,6 +53,10 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_CRIMSON;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_STORM;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_VOID;
+    // ultimates powered by God Wand (only used when it is installed)
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SWORD_RAIN;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SUPERNOVA;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> GW_FUGA;
 
     private KLAnimations() {
     }
@@ -275,6 +279,13 @@ public final class KLAnimations {
         }
         uv.add(at(7.45F, KLUltimates::voidSupernova));
         ULT_VOID = ult(builder, "biped/skill/ult_void", root, 7.2F, 7.6F, 8.8F, 9.1F, true, uv);
+
+        GW_SWORD_RAIN = ult(builder, "biped/skill/gw_sword_rain", root, 11.7F, 12.0F, 26.5F, 26.9F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "sword_rain"))));
+        GW_SUPERNOVA = ult(builder, "biped/skill/gw_supernova", root, 17.1F, 17.4F, 20.6F, 21.0F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "supernova"))));
+        GW_FUGA = ult(builder, "biped/skill/gw_fuga", root, 9.9F, 10.2F, 15.0F, 15.3F, false,
+            List.of(at(0.05F, p -> KLUltimates.godWandCast(p, "fuga"))));
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,

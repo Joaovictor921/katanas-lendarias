@@ -77,6 +77,15 @@ public final class KLUltimates {
         }
     }
 
+    /** Cast a God Wand skill from the katana (only reached when God Wand is installed). */
+    public static void godWandCast(LivingEntityPatch<?> patch, String skill) {
+        if (patch.getOriginal() instanceof ServerPlayer sp && com.katanaslendarias.compat.GodWandPresence.loaded()) {
+            if (!com.katanaslendarias.compat.GodWandCompat.cast(sp, skill)) {
+                KatanasLendarias.LOGGER.warn("God Wand refused to cast {}", skill);
+            }
+        }
+    }
+
     /** The wielder cannot be hurt while an ultimate plays (it is a cinematic). */
     @SubscribeEvent
     public static void onIncoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
@@ -97,13 +106,26 @@ public final class KLUltimates {
         if (patch == null) {
             return;
         }
-        AnimationManager.AnimationAccessor<?> anim = switch (katana.theme()) {
+        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded();
+        if (gw && katana.theme() != Theme.STORM && com.katanaslendarias.compat.GodWandCompat.busy(sp)) {
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F, 0.6F);
+            return;
+        }
+        AnimationManager.AnimationAccessor<?> anim = gw && katana.theme() != Theme.STORM ? switch (katana.theme()) {
+            case AURUM -> KLAnimations.GW_SWORD_RAIN;
+            case VOID -> KLAnimations.GW_SUPERNOVA;
+            default -> KLAnimations.GW_FUGA;
+        } : switch (katana.theme()) {
             case AURUM -> KLAnimations.ULT_AURUM;
             case CRIMSON -> KLAnimations.ULT_CRIMSON;
             case STORM -> KLAnimations.ULT_STORM;
             case VOID -> KLAnimations.ULT_VOID;
         };
-        int ticks = switch (katana.theme()) {
+        int ticks = gw && katana.theme() != Theme.STORM ? switch (katana.theme()) {
+            case AURUM -> 540;
+            case VOID -> 422;
+            default -> 308;
+        } : switch (katana.theme()) {
             case AURUM -> 540;
             case CRIMSON, VOID -> 186;
             case STORM -> 164;
