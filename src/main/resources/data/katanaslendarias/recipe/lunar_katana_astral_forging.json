@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "vanguard"
+    }
+  ],
+  "type": "vanguard:astral_forging",
+  "base": {
+    "item": "katanaslendarias:venom_katana"
+  },
+  "addition": {
+    "item": "katanaslendarias:legendary_core"
+  },
+  "catalyst": {
+    "item": "vanguard:cosmic_staff"
+  },
+  "result": {
+    "id": "katanaslendarias:lunar_katana",
+    "count": 1
+  }
+}

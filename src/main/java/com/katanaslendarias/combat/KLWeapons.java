@@ -35,6 +35,9 @@ public final class KLWeapons {
     public static final DeferredWeapon SHADOW = PRESETS.registerWeapon("shadow_katana", () -> katana(KLMovesets.SHADOW, 0.8F));
     public static final DeferredWeapon NATURE = PRESETS.registerWeapon("nature_katana", () -> katana(KLMovesets.NATURE, 1.0F));
     public static final DeferredWeapon DRAGON = PRESETS.registerWeapon("dragon_katana", () -> katana(KLMovesets.DRAGON, 1.3F));
+    public static final DeferredWeapon CRYSTAL = PRESETS.registerWeapon("crystal_katana", () -> katana(KLMovesets.CRYSTAL, 1.0F));
+    public static final DeferredWeapon VENOM = PRESETS.registerWeapon("venom_katana", () -> katana(KLMovesets.VENOM, 0.8F));
+    public static final DeferredWeapon LUNAR = PRESETS.registerWeapon("lunar_katana", () -> katana(KLMovesets.LUNAR, 1.2F));
     public static final DeferredWeapon ATOMIC = PRESETS.registerWeapon("atomic_katana", () -> katana(KLMovesets.ATOMIC, 1.2F));
 
     private static WeaponCapability.Builder katana(DeferredMoveset moveset, float impact) {

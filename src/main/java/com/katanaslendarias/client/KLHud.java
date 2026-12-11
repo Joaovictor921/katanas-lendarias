@@ -40,7 +40,7 @@ public final class KLHud {
     public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
     public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
     public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
-    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent", "gravity", "terra", "dominion", "wind", "tide", "titan", "shadow", "nature", "dragon"};
+    private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent", "gravity", "terra", "dominion", "wind", "tide", "titan", "shadow", "nature", "dragon", "crystal", "venom", "lunar"};
 
     private static float charge;
     /** client game time at which the in-air target choice ends (0 = not choosing) */

@@ -73,4 +73,9 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 - **Novas katanas**: **Sombras** (★★: Golpe Sombrio, Manto Sombrio, ultimate Noite Eterna), **Floresta** (★: Raízes, Florescer, ultimate Fúria da Floresta, que faz nascer uma árvore gigante) e **Dragão** (★★★: Sopro do Dragão, Asas do Dragão, ultimate Fúria do Dragão).
 - **Ultimates únicas**: Vento (Tufão), Maré (Maremoto), Titã (Canhão do Titã) e as versões próprias de Singularidade, Terremoto e Domínio foram refeitas, cada uma com animação e efeitos próprios. As ultimates próprias antigas ficaram mais fortes.
 - **Destruição de terreno**: poderes e ultimates abrem crateras, arrancam blocos, congelam (Glacial), queimam (Infernal/Dragão) ou cobrem de musgo (Floresta). Segue a regra `mobGriefing`; baús e blocos com conteúdo nunca são destruídos.
-- **Fuga (God Wand)**: o personagem fala "Fu…", aparece a mira, você aponta para um lugar ou mob e o clique esquerdo solta o "…ga!" junto com a flecha (1.0.1).
+- **Fuga (God Wand)**: o personagem fala o "Fuga" inteiro carregando o arco; depois aparece a mira e o clique esquerdo solta a flecha onde você mirar.
+
+## Novidades da 1.1.0
+- **Novas katanas**: **Cristal** (★: Lanças de Cristal, Prisma, ultimate Catedral de Cristal), **Veneno** (★★: Poça Tóxica, Bote da Serpente, ultimate Hidra Venenosa) e **Lunar** (★★★: Feixe Lunar, Eclipse Lunar, ultimate Queda da Lua).
+- **Katana do Dragão**: na ultimate um dragão de verdade voa em círculo sobre o alvo cuspindo bolas de fogo.
+- **Fuga**: a explosão agora aparece sempre (a flecha cai a no máximo 90 blocos) e o efeito de carga não some mais.

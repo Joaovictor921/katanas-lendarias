@@ -48,7 +48,7 @@ public final class KLEffects {
     }
 
     public static boolean isEnemy(@Nullable LivingEntity owner, LivingEntity target) {
-        if (owner == null || target == owner || !target.isAlive() || target instanceof ArmorStand) {
+        if (owner == null || target == owner || !target.isAlive() || target instanceof ArmorStand || target.getTags().contains(KLDragon.TAG)) {
             return false;
         }
         if (owner.isAlliedTo(target)) {

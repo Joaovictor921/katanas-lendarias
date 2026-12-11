@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "vanguard"
+    }
+  ],
+  "type": "vanguard:astral_forging",
+  "base": {
+    "item": "katanaslendarias:crystal_katana"
+  },
+  "addition": {
+    "tag": "c:rods/astralite"
+  },
+  "catalyst": {
+    "item": "vanguard:astralite_apple"
+  },
+  "result": {
+    "id": "katanaslendarias:venom_katana",
+    "count": 1
+  }
+}

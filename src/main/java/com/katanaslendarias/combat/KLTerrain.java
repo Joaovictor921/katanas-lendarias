@@ -107,7 +107,15 @@ public final class KLTerrain {
                                 level.setBlock(at, rnd.nextBoolean() ? Blocks.MOSS_BLOCK.defaultBlockState() : Blocks.ROOTED_DIRT.defaultBlockState(), Block.UPDATE_ALL);
                             }
                         }
-                        case VOID, GRAVITY, PURPLE, SHADOW -> level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        case VOID, GRAVITY, PURPLE, SHADOW, LUNAR -> level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        case CRYSTAL -> {
+                            // the core shatters, the rim turns to crystal
+                            if (d < r * 0.55 || !s.getFluidState().isEmpty()) {
+                                level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                            } else {
+                                level.setBlock(at, rnd.nextInt(3) == 0 ? Blocks.CALCITE.defaultBlockState() : Blocks.AMETHYST_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                            }
+                        }
                         default -> {
                             if (flung < 40 && d > r * 0.45 && rnd.nextInt(14) == 0 && s.getFluidState().isEmpty()) {
                                 fling(level, at, s, at.getCenter().subtract(c), t == Theme.WIND ? 1.6 : 0.8);

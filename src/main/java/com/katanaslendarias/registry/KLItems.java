@@ -42,6 +42,9 @@ public final class KLItems {
     public static final DeferredItem<KatanaItem> SHADOW_KATANA = katana("shadow_katana", Theme.SHADOW, 9, -1.9F);
     public static final DeferredItem<KatanaItem> NATURE_KATANA = katana("nature_katana", Theme.NATURE, 8, -2.1F);
     public static final DeferredItem<KatanaItem> DRAGON_KATANA = katana("dragon_katana", Theme.DRAGON, 12, -2.4F);
+    public static final DeferredItem<KatanaItem> CRYSTAL_KATANA = katana("crystal_katana", Theme.CRYSTAL, 8, -2.0F);
+    public static final DeferredItem<KatanaItem> VENOM_KATANA = katana("venom_katana", Theme.VENOM, 9, -1.9F);
+    public static final DeferredItem<KatanaItem> LUNAR_KATANA = katana("lunar_katana", Theme.LUNAR, 11, -2.2F);
     /** crafting component of the strongest katanas */
     public static final DeferredItem<Item> LEGENDARY_CORE = ITEMS.registerSimpleItem("legendary_core", new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC));
 
@@ -70,6 +73,9 @@ public final class KLItems {
             out.accept(SHADOW_KATANA.get());
             out.accept(NATURE_KATANA.get());
             out.accept(DRAGON_KATANA.get());
+            out.accept(CRYSTAL_KATANA.get());
+            out.accept(VENOM_KATANA.get());
+            out.accept(LUNAR_KATANA.get());
             out.accept(LEGENDARY_CORE.get());
         })
         .build());

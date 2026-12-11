@@ -119,6 +119,25 @@ public final class KLPassives {
                         }
                     }
                 }
+                case CRYSTAL -> {
+                    if (a.getRandom().nextFloat() < 0.2F) {
+                        KLNetwork.fx(level, SPARKS, c, UP, 20, 0.6F, th, 10);
+                        KLEffects.hurt(a, t, dealt * 0.4F);
+                        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
+                    }
+                }
+                case VENOM -> {
+                    MobEffectInstance cur = t.getEffect(MobEffects.POISON);
+                    int amp = cur == null ? 0 : Math.min(2, cur.getAmplifier() + 1);
+                    t.addEffect(new MobEffectInstance(MobEffects.POISON, 80, amp));
+                }
+                case LUNAR -> {
+                    if (level.isNight()) {
+                        KLEffects.hurt(a, t, dealt * 0.3F);
+                    } else if (a.getRandom().nextFloat() < 0.15F) {
+                        t.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20, 0));
+                    }
+                }
                 default -> {
                 }
             }

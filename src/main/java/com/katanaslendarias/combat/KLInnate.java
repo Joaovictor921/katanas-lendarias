@@ -238,6 +238,45 @@ public final class KLInnate {
                 KLTerrain.crater(level, front, 2.0, Theme.DRAGON);
                 sound(level, p, SoundEvents.ENDER_DRAGON_GROWL, 1.0F, 1.5F);
             }
+            case CRYSTAL -> {
+                for (int k = -2; k <= 2; k++) {
+                    double a = k * 0.25;
+                    Vec3 dir = new Vec3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
+                    Vec3 end = p.add(0, 1, 0).add(dir.scale(9));
+                    fx(level, STREAK, p.add(0, 1, 0), end, 0.25F, 0, Theme.CRYSTAL, 8);
+                    KLTerrain.crater(level, end.add(0, -1, 0), 1.3, Theme.CRYSTAL);
+                    for (LivingEntity x : KLEffects.damageArea(e, end, 2.2, 0.6F)) {
+                        x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+                    }
+                }
+                sound(level, p, SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0F, 0.7F);
+            }
+            case VENOM -> {
+                for (int k = 0; k < 2; k++) {
+                    final int kk = k;
+                    KLPowers.later(level, k * 4, () -> {
+                        fx(level, SLASH, front, f, 3.0F, kk == 0 ? 40.0F : -40.0F, Theme.VENOM, 10);
+                        for (LivingEntity x : KLEffects.damageArea(e, front, 3.0, 1.0F)) {
+                            x.addEffect(new MobEffectInstance(MobEffects.POISON, 140, 2));
+                        }
+                    });
+                }
+                sound(level, p, SoundEvents.EVOKER_FANGS_ATTACK, 1.5F, 0.8F);
+            }
+            case LUNAR -> {
+                for (int k = 1; k <= 6; k++) {
+                    final int kk = k;
+                    KLPowers.later(level, k * 2, () -> {
+                        Vec3 at = p.add(0, 1, 0).add(f.scale(kk * 2.0));
+                        fx(level, SLASH, at, f, 4.0F, 90.0F, Theme.LUNAR, 8);
+                        for (LivingEntity x : KLEffects.damageArea(e, at, 2.5, 0.6F)) {
+                            x.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20, 0));
+                        }
+                    });
+                }
+                KLTerrain.trench(level, p.add(f.scale(2)), p.add(f.scale(12)), 1.4, Theme.LUNAR);
+                sound(level, p, SoundEvents.BEACON_POWER_SELECT, 1.5F, 1.8F);
+            }
             default -> {
             }
         }

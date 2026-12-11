@@ -37,6 +37,9 @@ public final class KLMovesets {
     public static final DeferredMoveset SHADOW = set("shadow_katana", unique(Theme.SHADOW), 3, 1, 0, 3);
     public static final DeferredMoveset NATURE = set("nature_katana", unique(Theme.NATURE), 2, 0, 2, 1);
     public static final DeferredMoveset DRAGON = set("dragon_katana", unique(Theme.DRAGON), 4, 3, 2, 4, 1);
+    public static final DeferredMoveset CRYSTAL = set("crystal_katana", unique(Theme.CRYSTAL), 1, 1, 2, 4);
+    public static final DeferredMoveset VENOM = set("venom_katana", unique(Theme.VENOM), 3, 0, 1, 3, 2);
+    public static final DeferredMoveset LUNAR = set("lunar_katana", unique(Theme.LUNAR), 2, 1, 4, 0);
 
     private static Supplier<? extends Skill> unique(Theme t) {
         return () -> KLSkills.UNIQUE.get(t).get();

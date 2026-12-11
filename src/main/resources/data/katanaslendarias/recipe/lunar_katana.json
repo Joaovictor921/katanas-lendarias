@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "vanguard"
+      }
+    }
+  ],
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "katanaslendarias:legendary_core"
+  },
+  "base": {
+    "item": "katanaslendarias:venom_katana"
+  },
+  "addition": {
+    "item": "minecraft:elytra"
+  },
+  "result": {
+    "id": "katanaslendarias:lunar_katana",
+    "count": 1
+  }
+}

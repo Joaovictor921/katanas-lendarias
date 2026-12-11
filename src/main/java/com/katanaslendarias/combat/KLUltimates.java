@@ -102,7 +102,8 @@ public final class KLUltimates {
 
     private static boolean usesGodWand(Theme t) {
         return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO && t != Theme.WIND && t != Theme.TIDE
-            && t != Theme.SHADOW && t != Theme.NATURE && t != Theme.DRAGON;  // the rest have a God Wand skill
+            && t != Theme.SHADOW && t != Theme.NATURE && t != Theme.DRAGON
+            && t != Theme.CRYSTAL && t != Theme.VENOM && t != Theme.LUNAR;  // the rest have a God Wand skill
     }
 
     /** where the locked-on enemy is while an ultimate is running, else null */
@@ -259,6 +260,9 @@ public final class KLUltimates {
             case SHADOW -> { anim = KLAnimations.ULT_SHADOW; ticks = 185; }
             case NATURE -> { anim = KLAnimations.ULT_NATURE; ticks = 185; }
             case DRAGON -> { anim = KLAnimations.ULT_DRAGON; ticks = 205; }
+            case CRYSTAL -> { anim = KLAnimations.ULT_CRYSTAL; ticks = 185; }
+            case VENOM -> { anim = KLAnimations.ULT_VENOM; ticks = 185; }
+            case LUNAR -> { anim = KLAnimations.ULT_LUNAR; ticks = 205; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
         pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
@@ -271,11 +275,11 @@ public final class KLUltimates {
     private static final String FUGA_AT = "katanaslendarias_fuga_at";
     private static final String FUGA_PENDING = "katanaslendarias_fuga_pending";
     /**
-     * God Wand says "Fu" in the first second of its chant: right after it the crosshair appears; the arrow is held while
-     * you aim (up to 15 s) and the "ga!" is said when you release it (see client FugaVoice)
+     * God Wand's "Fuga" chant plays in full while the arrow is drawn (12.5 s); then the crosshair appears and the arrow
+     * is held while you aim, up to 10 s more; left click releases it
      */
-    private static final int FUGA_CHARGE = 22;
-    private static final int FUGA_HOLD = 300;
+    private static final int FUGA_CHARGE = 255;
+    private static final int FUGA_HOLD = 200;
 
     private static void startFuga(ServerPlayer sp) {
         CompoundTag pd = sp.getPersistentData();
@@ -313,8 +317,11 @@ public final class KLUltimates {
         Vec3 to = locked != null ? locked.position().add(0, locked.getBbHeight() * 0.5, 0) : lookPoint(sp, 160);
         Vec3 eye = sp.getEyePosition();
         Vec3 d = to.subtract(eye);
-        // a short flight would skip the "...ga!" of the release, so the arrow always flies at least 12 blocks
-        return d.length() < 12.0 ? eye.add((d.lengthSqr() < 1.0E-4 ? sp.getLookAngle() : d.normalize()).scale(12.0)) : to;
+        // a short flight would skip the "...ga!" of the release, so the arrow always flies at least 12 blocks;
+        // God Wand only draws the explosion within 96 blocks of the viewer, so it never lands farther than 90
+        Vec3 dir = d.lengthSqr() < 1.0E-4 ? sp.getLookAngle() : d.normalize();
+        double len = Mth.clamp(d.length(), 12.0, 90.0);
+        return eye.add(dir.scale(len));
     }
 
     private static void fugaRelease(ServerPlayer sp, int targetId) {

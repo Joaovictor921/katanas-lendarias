@@ -108,11 +108,11 @@ public final class DevAutoTest {
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
-        String[] katanas = {"crimson_katana"};
+        String[] katanas = {"dragon_katana"};
         int idx = 0;
         for (String k : katanas) {
             final int base = t;
-            final int spot = 5000 + (idx++) * 400;
+            final int spot = 9000 + (idx++) * 400;
             at(base - 30, () -> cmd("spreadplayers " + spot + " " + spot + " 0 1 false @s"));
             final String item = k.contains("#") ? k.substring(0, k.indexOf('#')) : k;
             at(base, () -> {
@@ -150,7 +150,15 @@ public final class DevAutoTest {
                     com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
                 });
             });
-            for (int lg : new int[]{115, 128, 160, 169, 172, 174, 176, 180, 190}) {
+            for (int up = 150; up < 330; up += 5) {
+                at(base + up, () -> Minecraft.getInstance().player.setXRot(-40));
+            }
+            at(base + 200, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                MinecraftServer server = mc.getSingleplayerServer();
+                server.execute(() -> KatanasLendarias.LOGGER.info("KLTEST dragons={}", server.overworld().getEntities(net.minecraft.world.entity.EntityType.ENDER_DRAGON, e -> true).size()));
+            });
+            for (int lg : new int[]{340}) {
                 at(base + lg, () -> {
                     Minecraft mc = Minecraft.getInstance();
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -164,7 +172,7 @@ public final class DevAutoTest {
             at(base + 132, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
             at(base + 130, () -> shot(k + "_aim"));
             if (!k.endsWith("#hold")) {
-                at(base + (k.startsWith("crimson") ? 170 : 145), KLHud::release);
+                at(base + (k.startsWith("crimson") ? 365 : 145), KLHud::release);
             }
             int[] shots = {20, 60, 100, 150, 162, 180, 215, 300};
             for (int sh : shots) {

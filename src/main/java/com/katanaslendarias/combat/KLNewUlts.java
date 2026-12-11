@@ -128,9 +128,25 @@ public final class KLNewUlts {
                 }
                 sound(level, c, SoundEvents.ROOTED_DIRT_BREAK, 3.0F, 0.5F);
             }
+            case CRYSTAL -> {
+                fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
+                fx(level, RING, c.add(0, 0.2, 0), UP, 12.0F, 0, t, 30);
+                sound(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 4.0F, 0.5F);
+            }
+            case VENOM -> {
+                fx(level, TINT, e.position(), UP, 0.3F, 0, t, 170);
+                fx(level, AURA, c, UP, 3.0F, 0, t, 140);
+                sound(level, c, SoundEvents.SLIME_SQUISH, 3.0F, 0.4F);
+            }
+            case LUNAR -> {
+                fxp(level, TINT, e.position(), UP, 0.55F, 0, KLUltimates.NIGHT, 190);
+                fx(level, SUN, c.add(0, 70, 0), Vec3.ZERO, 3.0F, 0, t, 20);
+                sound(level, c, SoundEvents.BEACON_ACTIVATE, 4.0F, 0.4F);
+            }
             case DRAGON -> {
                 fxp(level, TINT, e.position(), UP, 0.35F, 0, KLUltimates.FIRE, 190);
                 fx(level, AURA, e.position(), UP, 1.6F, 0, t, 170);
+                KLDragon.summon(level, e, c, 200);
                 sound(level, e.position(), SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.8F);
             }
             default -> {
@@ -155,6 +171,9 @@ public final class KLNewUlts {
             case SHADOW -> shadowBeat(level, e, c, i);
             case NATURE -> natureBeat(level, e, c, i);
             case DRAGON -> dragonBeat(level, e, c, i);
+            case CRYSTAL -> crystalBeat(level, e, c, i);
+            case VENOM -> venomBeat(level, e, c, i);
+            case LUNAR -> lunarBeat(level, e, c, i);
             default -> {
             }
         }
@@ -177,6 +196,9 @@ public final class KLNewUlts {
             case SHADOW -> shadowEnd(level, e, c);
             case NATURE -> natureEnd(level, e, c);
             case DRAGON -> dragonEnd(level, e, c);
+            case CRYSTAL -> crystalEnd(level, e, c);
+            case VENOM -> venomEnd(level, e, c);
+            case LUNAR -> lunarEnd(level, e, c);
             default -> {
             }
         }
@@ -571,33 +593,39 @@ public final class KLNewUlts {
 
     // ================================================================== Dragon's Fury
     private static void dragonBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
-        double a = i * 0.5;
-        Vec3 seg = c.add(Math.cos(a) * 10, 14 + Math.sin(i * 0.8) * 2, Math.sin(a) * 10);
-        Vec3 next = c.add(Math.cos(a + 0.5) * 10, 14 + Math.sin((i + 1) * 0.8) * 2, Math.sin(a + 0.5) * 10);
-        fx(level, SUN, seg, next, 1.3F, 0.4F, Theme.DRAGON, 14);
-        fx(level, SUN, seg.add(0, -1.2, 0), next, 0.8F, 0.4F, Theme.DRAGON, 14);
-        if (i % 5 == 4) {
-            Vec3 dive = c.add(Math.sin(i) * 3, 0, Math.cos(i) * 3);
-            fx(level, SUN, seg, dive, 2.0F, 0.9F, Theme.DRAGON, 8);
-            fx(level, STREAK, seg, dive, 1.6F, 0, Theme.DRAGON, 10);
-            KLPowers.later(level, 8, () -> {
-                fx(level, DOME, dive, UP, 6.0F, 0, Theme.DRAGON, 16);
-                fx(level, SHAKE, dive, UP, 2.0F, 0, Theme.DRAGON, 0);
-                KLTerrain.crater(level, dive, 4, Theme.DRAGON);
-                for (LivingEntity x : around(e, dive, 6)) {
-                    KLEffects.hurt(e, x, dmg(e, 1.4F));
+        if (i % 2 == 0) {
+            // the dragon spits a fireball at the target
+            Vec3 mouth = KLDragon.mouth(level, e);
+            if (mouth == null) {
+                mouth = c.add(0, 16, 0);
+            }
+            Vec3 hit = c.add(Math.sin(i * 1.7) * 3.5, 0, Math.cos(i * 1.3) * 3.5);
+            hit = KLUltimates.ground(level, hit.x, hit.z);
+            final Vec3 at = hit;
+            int travel = Math.max(3, (int) (mouth.distanceTo(at) / 2.2));
+            fx(level, SUN, mouth, at, 1.4F, 2.2F, Theme.DRAGON, travel + 2);
+            fx(level, STREAK, mouth, at, 0.8F, 0, Theme.DRAGON, travel + 2);
+            sound(level, mouth, SoundEvents.ENDER_DRAGON_SHOOT, 3.0F, 0.8F);
+            KLPowers.later(level, travel, () -> {
+                fx(level, DOME, at, UP, 5.5F, 0, Theme.DRAGON, 16);
+                fx(level, SPARKS, at.add(0, 1, 0), UP, 50, 1.2F, Theme.DRAGON, 18);
+                fx(level, SHAKE, at, UP, 1.6F, 0, Theme.DRAGON, 0);
+                KLTerrain.crater(level, at, 3.5, Theme.DRAGON);
+                for (LivingEntity x : around(e, at, 5.5)) {
+                    KLEffects.hurt(e, x, dmg(e, 1.3F));
                     x.igniteForSeconds(10);
                 }
-                sound(level, dive, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
+                sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.7F);
             });
-            sound(level, seg, SoundEvents.ENDER_DRAGON_FLAP, 3.0F, 0.6F);
         }
     }
 
     private static void dragonEnd(ServerLevel level, LivingEntity e, Vec3 c) {
-        Vec3 sky = c.add(0, 30, -6);
+        Vec3 mouth = KLDragon.mouth(level, e);
+        Vec3 sky = mouth != null ? mouth : c.add(0, 30, -6);
         fx(level, STREAK, sky, c, 4.0F, 0, Theme.DRAGON, 24);
-        fx(level, SUN, sky, c, 3.0F, 0.5F, Theme.DRAGON, 14);
+        fx(level, SUN, sky, c, 3.5F, 0.5F, Theme.DRAGON, 14);
+        sound(level, sky, SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.6F);
         KLPowers.later(level, 8, () -> {
             fxp(level, TINT, c, UP, 0.9F, 0, KLUltimates.FIRE, 8);
             fx(level, PILLAR, c, UP, 60.0F, 6.0F, Theme.DRAGON, 40);
@@ -613,7 +641,135 @@ public final class KLNewUlts {
             sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.4F);
             sound(level, c, SoundEvents.DRAGON_FIREBALL_EXPLODE, 5.0F, 0.5F);
         });
-        sound(level, sky, SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.6F);
+    }
+
+    // ================================================================== Crystal Cathedral
+    private static void crystalBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        double a = i * 0.9;
+        double r = 2.5 + i * 0.7;
+        for (int k = 0; k < 3; k++) {
+            double ang = a + k * Math.PI * 2 / 3;
+            Vec3 at = KLUltimates.ground(level, c.x + Math.cos(ang) * r, c.z + Math.sin(ang) * r);
+            fx(level, PILLAR, at.add(0, -1, 0), UP, 5.0F + i * 0.6F, 0.9F, Theme.CRYSTAL, 140 - i * 9);
+            KLTerrain.crater(level, at, 1.4, Theme.CRYSTAL);
+        }
+        for (LivingEntity x : around(e, c, r + 2)) {
+            KLEffects.hurt(e, x, dmg(e, 0.3F));
+            x.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 5));
+        }
+        sound(level, c, SoundEvents.AMETHYST_CLUSTER_PLACE, 2.5F, 0.6F + i * 0.06F);
+    }
+
+    private static void crystalEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        fx(level, SHATTER, c, UP, 1.0F, 0, Theme.CRYSTAL, 40);
+        fx(level, DOME, c, UP, 13.0F, 0, Theme.CRYSTAL, 26);
+        fx(level, SPARKS, c.add(0, 3, 0), UP, 200, 2.4F, Theme.CRYSTAL, 34);
+        fx(level, SHAKE, c, UP, 3.5F, 0, Theme.CRYSTAL, 0);
+        KLTerrain.crater(level, c, 9, Theme.CRYSTAL);
+        for (LivingEntity x : around(e, c, 14)) {
+            KLEffects.hurt(e, x, dmg(e, 5.0F));
+            push(x, x.position().subtract(c).normalize().scale(1.8).add(0, 0.9, 0));
+        }
+        sound(level, c, SoundEvents.AMETHYST_BLOCK_BREAK, 5.0F, 0.5F);
+        sound(level, c, SoundEvents.GLASS_BREAK, 5.0F, 0.4F);
+    }
+
+    // ================================================================== Venom Hydra
+    private static Vec3 head(Vec3 c, int k, int i) {
+        double a = k * Math.PI * 2 / 3 + i * 0.12;
+        return c.add(Math.cos(a) * 6, 7 + Math.sin(i * 0.9 + k) * 1.5, Math.sin(a) * 6);
+    }
+
+    private static void venomBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        for (int k = 0; k < 3; k++) {
+            Vec3 h = head(c, k, i);
+            fx(level, SUN, KLUltimates.ground(level, h.x, h.z), h, 0.9F, 0.5F, Theme.VENOM, 10);
+            fx(level, SUN, h, h, 1.2F, 0, Theme.VENOM, 10);
+        }
+        if (i % 3 == 2) {
+            int k = (i / 3) % 3;
+            Vec3 h = head(c, k, i);
+            Vec3 bite = c.add(Math.sin(i) * 1.5, 0.5, Math.cos(i) * 1.5);
+            fx(level, STREAK, h, bite, 1.0F, 0, Theme.VENOM, 8);
+            KLPowers.later(level, 4, () -> {
+                fx(level, DOME, bite, UP, 4.0F, 0, Theme.VENOM, 14);
+                KLTerrain.crater(level, bite, 2.5, Theme.VENOM);
+                for (LivingEntity x : around(e, bite, 4.5)) {
+                    KLEffects.hurt(e, x, dmg(e, 0.9F));
+                    x.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 2));
+                }
+                sound(level, bite, SoundEvents.EVOKER_FANGS_ATTACK, 2.0F, 0.6F);
+            });
+        }
+        sound(level, c, SoundEvents.SLIME_SQUISH, 1.5F, 0.5F);
+    }
+
+    private static void venomEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        for (int k = 0; k < 3; k++) {
+            fx(level, STREAK, head(c, k, 14), c, 1.6F, 0, Theme.VENOM, 10);
+        }
+        KLPowers.later(level, 5, () -> {
+            fx(level, DOME, c, UP, 14.0F, 0, Theme.VENOM, 30);
+            fx(level, AURA, c, UP, 6.0F, 0, Theme.VENOM, 100);
+            fx(level, SHAKE, c, UP, 3.0F, 0, Theme.VENOM, 0);
+            KLTerrain.crater(level, c, 8, Theme.VENOM);
+            for (LivingEntity x : around(e, c, 14)) {
+                KLEffects.hurt(e, x, dmg(e, 4.6F));
+                x.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 3));
+                x.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 1));
+            }
+            for (int w = 1; w <= 4; w++) {
+                KLPowers.later(level, w * 20, () -> {
+                    for (LivingEntity x : around(e, c, 10)) {
+                        KLEffects.hurt(e, x, dmg(e, 0.4F));
+                    }
+                });
+            }
+            sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.6F);
+        });
+    }
+
+    // ================================================================== Moonfall
+    private static Vec3 moon(Vec3 c, int i) {
+        return c.add(0, 60 - i * 3.3, 0);
+    }
+
+    private static void lunarBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
+        Vec3 m = moon(c, i);
+        fx(level, SUN, m, Vec3.ZERO, 3.0F + i * 0.35F, 0, Theme.LUNAR, 10);
+        fx(level, RING, c.add(0, 0.3, 0), UP, 16.0F - i * 0.6F, 0, Theme.LUNAR, 10);
+        for (LivingEntity x : around(e, c, 16)) {
+            x.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 12, 1));
+            KLEffects.hurt(e, x, dmg(e, 0.2F));
+        }
+        if (i % 4 == 3) {
+            KLTerrain.rip(level, c, 12, 4);
+        }
+        fx(level, SHAKE, c, UP, 0.4F + i * 0.08F, 0, Theme.LUNAR, 0);
+        sound(level, c, SoundEvents.BEACON_AMBIENT, 3.0F, 0.4F + i * 0.04F);
+    }
+
+    private static void lunarEnd(ServerLevel level, LivingEntity e, Vec3 c) {
+        Vec3 m = moon(c, 16);
+        fx(level, SUN, m, c, 9.0F, 0.6F, Theme.LUNAR, 10);
+        KLPowers.later(level, 8, () -> {
+            fxp(level, FLASH, c, UP, 1.0F, 0, KLUltimates.WHITE, 0);
+            fx(level, DOME, c, UP, 20.0F, 0, Theme.LUNAR, 34);
+            fx(level, RING, c.add(0, 0.3, 0), UP, 30.0F, 0, Theme.LUNAR, 30);
+            fx(level, SHATTER, c, UP, 1.0F, 0, Theme.LUNAR, 40);
+            fx(level, SHAKE, c, UP, 6.0F, 0, Theme.LUNAR, 0);
+            KLTerrain.crater(level, c, 14, Theme.LUNAR);
+            for (FallingBlockEntity fb : debrisNear(level, c, 20)) {
+                fb.setNoGravity(false);
+                push2(fb, new Vec3(fb.getX() - c.x, 1.0, fb.getZ() - c.z).normalize().scale(1.5));
+            }
+            for (LivingEntity x : around(e, c, 20)) {
+                KLEffects.hurt(e, x, dmg(e, 6.2F));
+                push(x, x.position().subtract(c).normalize().scale(2.2).add(0, -0.6, 0));
+            }
+            sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 6.0F, 0.3F);
+            sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 5.0F, 0.4F);
+        });
     }
 
     // ------------------------------------------------------------------ bigger finales for the older own ultimates

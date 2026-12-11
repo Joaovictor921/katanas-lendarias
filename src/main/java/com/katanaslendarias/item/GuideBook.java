@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** Every player gets a guide book the first time they join a world. */
 @EventBusSubscriber(modid = KatanasLendarias.MODID)
 public final class GuideBook {
-    private static final String GIVEN = "katanaslendarias_book_v3";
+    private static final String GIVEN = "katanaslendarias_book_v4";
 
     /** how each katana is forged: tier 1 crafting, tier 2 upgrade of a tier-1 katana, tier 3 upgrade of a tier-2 katana */
     private record Recipe(Theme theme, int tier, Theme base, String[] vanilla, String vanguard) {
@@ -36,18 +36,21 @@ public final class GuideBook {
         new Recipe(Theme.WIND, 1, null, new String[] {"wind_charge", "diamond_block", "phantom_membrane", "breeze_rod"}, null),
         new Recipe(Theme.TIDE, 1, null, new String[] {"sea_lantern", "heart_of_the_sea", "nautilus_shell", "breeze_rod"}, null),
         new Recipe(Theme.NATURE, 1, null, new String[] {"flowering_azalea", "diamond_block", "golden_apple", "blaze_rod"}, null),
+        new Recipe(Theme.CRYSTAL, 1, null, new String[] {"amethyst_cluster", "diamond_block", "amethyst_block", "blaze_rod"}, null),
         new Recipe(Theme.CRIMSON, 2, Theme.INFERNO, new String[] {"netherite_block"}, "vanguard:captured_soul"),
         new Recipe(Theme.TERRA, 2, Theme.STORM, new String[] {"heavy_core"}, "vanguard:celestite_block"),
         new Recipe(Theme.TITAN, 2, Theme.WIND, new String[] {"ominous_trial_key"}, "vanguard:astralite_block"),
         new Recipe(Theme.DOMINION, 2, Theme.TIDE, new String[] {"lodestone"}, "vanguard:golden_tribute"),
         new Recipe(Theme.SILENT, 2, Theme.FROST, new String[] {"recovery_compass"}, "vanguard:astral_key"),
         new Recipe(Theme.SHADOW, 2, Theme.NATURE, new String[] {"sculk_catalyst"}, "vanguard:fallen_mage_cloak"),
+        new Recipe(Theme.VENOM, 2, Theme.CRYSTAL, new String[] {"wither_rose"}, "vanguard:astralite_apple"),
         new Recipe(Theme.AURUM, 3, Theme.SILENT, new String[] {"enchanted_golden_apple"}, "vanguard:eye_of_midas"),
         new Recipe(Theme.VOID, 3, Theme.CRIMSON, new String[] {"dragon_head"}, "vanguard:mini_galaxy"),
         new Recipe(Theme.PURPLE, 3, Theme.DOMINION, new String[] {"nether_star"}, "vanguard:star_spoils"),
         new Recipe(Theme.ATOMIC, 3, Theme.TITAN, new String[] {"beacon"}, "vanguard:midas_crown"),
         new Recipe(Theme.GRAVITY, 3, Theme.TERRA, new String[] {"end_crystal"}, "vanguard:corrupted_singularity"),
         new Recipe(Theme.DRAGON, 3, Theme.SHADOW, new String[] {"dragon_egg"}, "vanguard:fallen_mage_staff"),
+        new Recipe(Theme.LUNAR, 3, Theme.VENOM, new String[] {"elytra"}, "vanguard:cosmic_staff"),
     };
 
     private GuideBook() {

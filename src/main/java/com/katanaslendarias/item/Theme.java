@@ -25,7 +25,10 @@ public enum Theme {
     TITAN(new Vector3f(0.6F, 0.58F, 0.55F), new Vector3f(1.0F, 0.55F, 0.2F)),
     SHADOW(new Vector3f(0.35F, 0.2F, 0.55F), new Vector3f(0.05F, 0.0F, 0.1F)),
     NATURE(new Vector3f(0.35F, 0.85F, 0.3F), new Vector3f(0.55F, 0.35F, 0.15F)),
-    DRAGON(new Vector3f(1.0F, 0.4F, 0.08F), new Vector3f(1.0F, 0.85F, 0.3F));
+    DRAGON(new Vector3f(1.0F, 0.4F, 0.08F), new Vector3f(1.0F, 0.85F, 0.3F)),
+    CRYSTAL(new Vector3f(0.75F, 0.45F, 1.0F), new Vector3f(1.0F, 0.85F, 1.0F)),
+    VENOM(new Vector3f(0.45F, 0.9F, 0.1F), new Vector3f(0.15F, 0.3F, 0.0F)),
+    LUNAR(new Vector3f(0.85F, 0.88F, 1.0F), new Vector3f(0.4F, 0.45F, 0.7F));
 
     public final Vector3f primary;
     public final Vector3f secondary;
@@ -67,6 +70,9 @@ public enum Theme {
             case SHADOW -> KLItems.SHADOW_KATANA.get();
             case NATURE -> KLItems.NATURE_KATANA.get();
             case DRAGON -> KLItems.DRAGON_KATANA.get();
+            case CRYSTAL -> KLItems.CRYSTAL_KATANA.get();
+            case VENOM -> KLItems.VENOM_KATANA.get();
+            case LUNAR -> KLItems.LUNAR_KATANA.get();
         };
     }
 

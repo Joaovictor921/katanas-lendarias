@@ -157,6 +157,9 @@ public final class KLPowers {
                     case SHADOW -> shadowStrike(p, level);
                     case NATURE -> rootSnare(p, level);
                     case DRAGON -> dragonBreath(p, level);
+                    case CRYSTAL -> crystalLance(p, level);
+                    case VENOM -> toxicPool(p, level);
+                    case LUNAR -> moonBeam(p, level);
                 }
             }
             default -> {
@@ -179,6 +182,9 @@ public final class KLPowers {
                     case SHADOW -> shadowCloak(p, level);
                     case NATURE -> bloom(p, level);
                     case DRAGON -> dragonWings(p, level);
+                    case CRYSTAL -> prism(p, level);
+                    case VENOM -> serpentBite(p, level);
+                    case LUNAR -> lunarEclipse(p, level);
                 }
             }
         }
@@ -899,6 +905,114 @@ public final class KLPowers {
             }
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.8F);
         });
+    }
+
+    // ------------------------------------------------------------------ Cristal
+
+    /** B: three crystal lances fly at your aim and crystallise the ground */
+    private static void crystalLance(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT2);
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            later(level, i * 3, () -> {
+                Vec3 to = aim(p, 24).add((k - 1) * 1.2, 0, 0);
+                fx(level, STREAK, p.getEyePosition(), to, 0.3F, 0, Theme.CRYSTAL, 8);
+                later(level, 3, () -> {
+                    fx(level, PILLAR, to.add(0, -1, 0), UP, 3.5F, 0.6F, Theme.CRYSTAL, 40);
+                    KLTerrain.crater(level, to, 2.0, Theme.CRYSTAL);
+                    for (LivingEntity e : KLEffects.damageArea(p, to, 2.2, 0.8F)) {
+                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 3));
+                    }
+                    sound(level, to, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.5F, 0.8F);
+                });
+            });
+        }
+    }
+
+    /** N: a prism shell: resistance for you, shards for everyone close */
+    private static void prism(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 2));
+        fx(level, DOME, p.position(), UP, 3.0F, 0, Theme.CRYSTAL, 40);
+        fx(level, SPARKS, p.position().add(0, 1, 0), UP, 60, 1.0F, Theme.CRYSTAL, 16);
+        for (LivingEntity e : KLEffects.damageArea(p, p.position(), 5.5, 1.0F)) {
+            Vec3 push = e.position().subtract(p.position()).normalize().scale(1.4);
+            e.setDeltaMovement(push.x, 0.4, push.z);
+            e.hurtMarked = true;
+        }
+        sound(level, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.6F);
+    }
+
+    // ------------------------------------------------------------------ Veneno
+
+    /** B: a pool of venom at your aim that keeps poisoning anything inside */
+    private static void toxicPool(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT1);
+        Vec3 at = aim(p, 20);
+        fx(level, STREAK, p.getEyePosition(), at, 0.3F, 0, Theme.VENOM, 8);
+        fx(level, RING, at.add(0, 0.2, 0), UP, 4.0F, 0, Theme.VENOM, 100);
+        fx(level, AURA, at, UP, 2.5F, 0, Theme.VENOM, 100);
+        KLTerrain.crater(level, at, 1.8, Theme.VENOM);
+        for (int i = 0; i < 6; i++) {
+            later(level, 4 + i * 16, () -> {
+                for (LivingEntity e : KLEffects.damageArea(p, at, 4.0, 0.3F)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 2));
+                }
+            });
+        }
+        sound(level, at, SoundEvents.SLIME_SQUISH, 1.5F, 0.6F);
+    }
+
+    /** N: a serpent's lunge that bites the closest enemy */
+    private static void serpentBite(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.DASH_CUT);
+        Vec3 f = KLEffects.forward(p);
+        p.setDeltaMovement(f.x * 1.8, 0.2, f.z * 1.8);
+        p.hurtMarked = true;
+        fx(level, STREAK, p.position().add(0, 1, 0), p.position().add(f.scale(8)).add(0, 1, 0), 0.5F, 0, Theme.VENOM, 8);
+        later(level, 6, () -> {
+            for (LivingEntity e : KLEffects.damageArea(p, p.position().add(f.scale(1.5)), 3.0, 1.3F)) {
+                e.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 2));
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
+                fx(level, CUT_X, e.position().add(0, e.getBbHeight() * 0.5, 0), f, 1.2F, 0, Theme.VENOM, 8);
+            }
+            sound(level, p.position(), SoundEvents.EVOKER_FANGS_ATTACK, 1.5F, 1.0F);
+        });
+    }
+
+    // ------------------------------------------------------------------ Lunar
+
+    /** B: a beam of moonlight falls on your aim and lifts enemies */
+    private static void moonBeam(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CUT3);
+        Vec3 at = aim(p, 26);
+        fx(level, PILLAR, at.add(0, -1, 0), UP, 40.0F, 2.0F, Theme.LUNAR, 20);
+        later(level, 4, () -> {
+            fx(level, DOME, at, UP, 4.0F, 0, Theme.LUNAR, 14);
+            KLTerrain.crater(level, at, 3.0, Theme.LUNAR);
+            for (LivingEntity e : KLEffects.damageArea(p, at, 3.5, 1.4F)) {
+                e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 30, 1));
+            }
+            sound(level, at, SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.6F);
+        });
+    }
+
+    /** N: a lunar eclipse: crescent cuts all around you and darkness for your enemies */
+    private static void lunarEclipse(ServerPlayer p, ServerLevel level) {
+        play(p, KLAnimations.CLEAVE);
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            later(level, i * 3, () -> {
+                double a = k * Math.PI / 2;
+                Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+                fx(level, SLASH, p.position().add(0, 1, 0).add(dir.scale(2)), dir, 3.0F, 0, Theme.LUNAR, 10);
+            });
+        }
+        for (LivingEntity e : KLEffects.damageArea(p, p.position(), 6, 1.0F)) {
+            e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0));
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+        }
+        sound(level, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.5F);
     }
 
     /** N: a wave of nothingness throws everything away from you */

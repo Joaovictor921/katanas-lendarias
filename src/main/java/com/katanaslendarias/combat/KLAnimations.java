@@ -73,6 +73,9 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SHADOW;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_NATURE;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_DRAGON;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_CRYSTAL;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_VENOM;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_LUNAR;
     public static final java.util.Map<com.katanaslendarias.item.Theme, AnimationManager.AnimationAccessor<AttackAnimation>> INNATE =
         new java.util.EnumMap<>(com.katanaslendarias.item.Theme.class);
     public static AnimationManager.AnimationAccessor<AttackAnimation> GW_SINGULARITY;
@@ -378,6 +381,9 @@ public final class KLAnimations {
         ULT_SHADOW = ult(builder, "biped/skill/ult_shadow", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.SHADOW, 14, 0.38F, 6.4F));
         ULT_NATURE = ult(builder, "biped/skill/ult_nature", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.NATURE, 10, 0.5F, 6.4F));
         ULT_DRAGON = ult(builder, "biped/skill/ult_dragon", root, 7.0F, 7.2F, 9.6F, 10.0F, true, sig(com.katanaslendarias.item.Theme.DRAGON, 16, 0.38F, 7.2F));
+        ULT_CRYSTAL = ult(builder, "biped/skill/ult_crystal", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.CRYSTAL, 12, 0.45F, 6.4F));
+        ULT_VENOM = ult(builder, "biped/skill/ult_venom", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.VENOM, 14, 0.38F, 6.4F));
+        ULT_LUNAR = ult(builder, "biped/skill/ult_lunar", root, 7.0F, 7.2F, 9.6F, 10.0F, false, sig(com.katanaslendarias.item.Theme.LUNAR, 16, 0.38F, 7.2F));
 
         // one innate per newer katana: (theme, clip copy, antic, pre-delay, contact, recovery, joint, collider)
         Object[][] innate = {
@@ -395,6 +401,9 @@ public final class KLAnimations {
             {com.katanaslendarias.item.Theme.SHADOW, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
             {com.katanaslendarias.item.Theme.NATURE, 0.14F, 0.16F, 0.28F, 0.30F, toolR, null},
             {com.katanaslendarias.item.Theme.DRAGON, 0.16F, 0.18F, 0.30F, 0.33F, toolR, null},
+            {com.katanaslendarias.item.Theme.CRYSTAL, 0.50F, 0.52F, 0.67F, 0.80F, toolR, null},
+            {com.katanaslendarias.item.Theme.VENOM, 0.15F, 0.17F, 0.34F, 0.55F, root, ColliderPreset.BATTOJUTSU_DASH},
+            {com.katanaslendarias.item.Theme.LUNAR, 1.18F, 1.20F, 1.34F, 2.10F, root, ColliderPreset.BATTOJUTSU},
         };
         for (Object[] d : innate) {
             com.katanaslendarias.item.Theme t = (com.katanaslendarias.item.Theme) d[0];
