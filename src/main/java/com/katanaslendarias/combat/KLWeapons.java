@@ -1,0 +1,42 @@
+package com.katanaslendarias.combat;
+
+import com.katanaslendarias.KatanasLendarias;
+import com.katanaslendarias.registry.KLParticles;
+import yesman.epicfight.gameasset.ColliderPreset;
+import yesman.epicfight.registry.deferred.ItemPresetRegister;
+import yesman.epicfight.registry.deferred.holders.DeferredMoveset;
+import yesman.epicfight.registry.deferred.holders.DeferredWeapon;
+import yesman.epicfight.registry.entries.EpicFightProviderConditionals;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.capabilities.item.WeaponCapability;
+
+/**
+ * Weapon capability presets. Items are bound to them by data/katanaslendarias/capabilities/weapons/*.json
+ * ("type": "katanaslendarias:&lt;preset&gt;").
+ */
+public final class KLWeapons {
+    public static final ItemPresetRegister PRESETS = ItemPresetRegister.create(KatanasLendarias.MODID);
+
+    public static final DeferredWeapon AURUM = PRESETS.registerWeapon("aurum_katana", () -> katana(KLMovesets.AURUM, 1.0F));
+    public static final DeferredWeapon CRIMSON = PRESETS.registerWeapon("crimson_katana", () -> katana(KLMovesets.CRIMSON, 0.8F));
+    public static final DeferredWeapon STORM = PRESETS.registerWeapon("storm_katana", () -> katana(KLMovesets.STORM, 0.6F));
+    public static final DeferredWeapon VOID = PRESETS.registerWeapon("void_katana", () -> katana(KLMovesets.VOID, 1.0F));
+
+    private static WeaponCapability.Builder katana(DeferredMoveset moveset, float impact) {
+        return WeaponCapability.builder()
+            .category(CapabilityItem.WeaponCategories.UCHIGATANA)
+            .hitSound(EpicFightSounds.BLADE_HIT)
+            .swingSound(EpicFightSounds.WHOOSH_SHARP)
+            .collider(ColliderPreset.UCHIGATANA)
+            .hitParticle(KLParticles.HIT)
+            .canBePlacedOffhand(false)
+            .reach(0.4F)
+            .setTierValues(12.0, 0.0, impact, 0.0)
+            .addMoveset(CapabilityItem.Styles.TWO_HAND, moveset)
+            .addConditionals(EpicFightProviderConditionals.DEFAULT_2H_WIELD_STYLE);
+    }
+
+    private KLWeapons() {
+    }
+}

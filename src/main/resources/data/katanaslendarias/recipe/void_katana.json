@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  X",
+    " C ",
+    "H  "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "C": {
+      "item": "minecraft:echo_shard"
+    },
+    "H": {
+      "item": "minecraft:end_rod"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:void_katana",
+    "count": 1
+  }
+}

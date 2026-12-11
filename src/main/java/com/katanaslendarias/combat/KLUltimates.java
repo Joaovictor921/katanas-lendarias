@@ -1,0 +1,820 @@
+package com.katanaslendarias.combat;
+
+import static com.katanaslendarias.net.FxPayload.*;
+
+import com.katanaslendarias.KatanasLendarias;
+import com.katanaslendarias.entity.FallingBladeEntity;
+import com.katanaslendarias.item.KatanaItem;
+import com.katanaslendarias.item.Theme;
+import com.katanaslendarias.net.FxShapes;
+import com.katanaslendarias.net.KLNetwork;
+import com.katanaslendarias.net.UltPayloads;
+import java.util.Comparator;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import yesman.epicfight.api.animation.AnimationManager;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Ultimates: a charge (0..100) fills by dealing damage with a legendary katana; key V releases the katana's
+ * maximum-power move. The golden katana's ultimate follows the TikTok sequence beat for beat.
+ */
+@EventBusSubscriber(modid = KatanasLendarias.MODID)
+public final class KLUltimates {
+    public static final float MAX = 100.0F;
+    private static final String CHARGE = "katanaslendarias_ult";
+    private static final String UNTIL = "katanaslendarias_ult_until";
+    private static final String HOME = "katanaslendarias_ult_home";
+    private static final String MARK = "katanaslendarias_ult_mark";
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    private KLUltimates() {
+    }
+
+    // ------------------------------------------------------------------ charge
+
+    public static float charge(Player p) {
+        return p.getPersistentData().getFloat(CHARGE);
+    }
+
+    public static void setCharge(ServerPlayer p, float v) {
+        p.getPersistentData().putFloat(CHARGE, Mth.clamp(v, 0, MAX));
+        PacketDistributor.sendToPlayer(p, new UltPayloads.Sync(charge(p)));
+    }
+
+    private static boolean inUltimate(LivingEntity e) {
+        return e.getPersistentData().getLong(UNTIL) > e.level().getGameTime();
+    }
+
+    @SubscribeEvent
+    public static void onDamage(LivingDamageEvent.Post event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer sp && sp != event.getEntity()
+            && sp.getMainHandItem().getItem() instanceof KatanaItem && !inUltimate(sp)) {
+            float before = charge(sp);
+            if (before < MAX) {
+                setCharge(sp, before + event.getNewDamage() * 1.0F);
+            }
+        }
+    }
+
+    /** The wielder cannot be hurt while an ultimate plays (it is a cinematic). */
+    @SubscribeEvent
+    public static void onIncoming(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (inUltimate(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    public static void tryUltimate(ServerPlayer sp) {
+        if (!(sp.getMainHandItem().getItem() instanceof KatanaItem katana) || inUltimate(sp)) {
+            return;
+        }
+        if (!sp.isCreative() && charge(sp) < MAX) {
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F, 0.6F);
+            return;
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+        if (patch == null) {
+            return;
+        }
+        AnimationManager.AnimationAccessor<?> anim = switch (katana.theme()) {
+            case AURUM -> KLAnimations.ULT_AURUM;
+            case CRIMSON -> KLAnimations.ULT_CRIMSON;
+            case STORM -> KLAnimations.ULT_STORM;
+            case VOID -> KLAnimations.ULT_VOID;
+        };
+        int ticks = switch (katana.theme()) {
+            case AURUM -> 540;
+            case CRIMSON, VOID -> 186;
+            case STORM -> 164;
+        };
+        sp.getPersistentData().putLong(UNTIL, sp.level().getGameTime() + ticks);
+        patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
+        setCharge(sp, 0);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    @Nullable
+    private static ServerLevel server(LivingEntity e) {
+        return e.level() instanceof ServerLevel s ? s : null;
+    }
+
+    private static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme t, int life) {
+        KLNetwork.fx(level, kind, pos, vec, a, b, t, life);
+    }
+
+    private static final int WHITE = 4, BLACK = 5, FIRE = 6, NIGHT = 7;
+
+    private static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
+        KLNetwork.fx(level, kind, pos, vec, a, b, palette, life);
+    }
+
+    private static void play(ServerLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch);
+    }
+
+    private static Vec3 ground(ServerLevel level, double x, double z) {
+        return new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)), z);
+    }
+
+    private static Vec3 zone(LivingEntity e, double dist) {
+        Vec3 f = KLEffects.forward(e);
+        Vec3 p = e.position().add(f.scale(dist));
+        return e.level() instanceof ServerLevel s ? ground(s, p.x, p.z) : p;
+    }
+
+    private static List<LivingEntity> enemies(LivingEntity e, Vec3 c, double r) {
+        return KLEffects.enemiesAround(e, c, r);
+    }
+
+    private static void blast(LivingEntity e, Vec3 c, double radius, float mult, double knock) {
+        for (LivingEntity hit : KLEffects.damageArea(e, c, radius, mult)) {
+            Vec3 push = hit.position().subtract(c);
+            push = push.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 0) : push.normalize().scale(knock);
+            hit.setDeltaMovement(push.x, 0.35 + knock * 0.3, push.z);
+            hit.hurtMarked = true;
+        }
+    }
+
+    // ================================================================== GOLDEN: the TikTok ultimate (~26 s)
+    private static final float WALL_R = 30.0F;
+    private static final String LAST = "katanaslendarias_ult_last";
+
+    private static Vec3 home(LivingEntity e) {
+        CompoundTag d = e.getPersistentData();
+        if (d.contains(HOME + "x")) {
+            return new Vec3(d.getDouble(HOME + "x"), d.getDouble(HOME + "y"), d.getDouble(HOME + "z"));
+        }
+        return e.position();
+    }
+
+    private static Vec3 homeForward(LivingEntity e) {
+        CompoundTag d = e.getPersistentData();
+        if (d.contains(HOME + "fx")) {
+            return new Vec3(d.getDouble(HOME + "fx"), 0, d.getDouble(HOME + "fz"));
+        }
+        return KLEffects.forward(e);
+    }
+
+    private static void saveHome(LivingEntity e) {
+        CompoundTag d = e.getPersistentData();
+        Vec3 f = KLEffects.forward(e);
+        d.putDouble(HOME + "x", e.getX());
+        d.putDouble(HOME + "y", e.getY());
+        d.putDouble(HOME + "z", e.getZ());
+        d.putDouble(HOME + "fx", f.x);
+        d.putDouble(HOME + "fz", f.z);
+    }
+
+    /** where the swords, the colossi and the meteor land: 12 blocks ahead of where the king rose */
+    private static Vec3 goldenZone(LivingEntity e) {
+        Vec3 p = home(e).add(homeForward(e).scale(12));
+        return e.level() instanceof ServerLevel s ? ground(s, p.x, p.z) : p;
+    }
+
+    private static void launch(ServerLevel level, LivingEntity e, Vec3 from, Vec3 to, double speed, float scale, float dmgMult, float radius) {
+        Vec3 vel = to.subtract(from).normalize().scale(speed);
+        level.addFreshEntity(FallingBladeEntity.create(level, e, Theme.AURUM, from, vel, scale, KLEffects.baseDamage(e) * dmgMult, radius));
+    }
+
+    private static Vec3 rainTarget(ServerLevel level, LivingEntity e, RandomSource r, double spread) {
+        Vec3 zone = goldenZone(e);
+        List<LivingEntity> targets = enemies(e, zone, 30);
+        if (!targets.isEmpty() && r.nextFloat() < 0.6F) {
+            LivingEntity t = targets.get(r.nextInt(targets.size()));
+            return t.position().add(0, t.getBbHeight() * 0.5, 0);
+        }
+        return ground(level, zone.x + (r.nextDouble() - 0.5) * spread, zone.z + (r.nextDouble() - 0.5) * spread);
+    }
+
+    /** 1.5-4.5 s in the video: he rises into the sky in a column of light */
+    public static void aurumRise(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        saveHome(e);
+        fx(level, TINT, e.position(), UP, 0.12F, 0, Theme.AURUM, 60);
+        fx(level, AURA, e.position(), UP, 1.6F, 0, Theme.AURUM, 70);
+        fx(level, RING, e.position().add(0, 0.05, 0), UP, 6.0F, 0, Theme.AURUM, 18);
+        fx(level, PILLAR, e.position(), UP, 12.0F, 1.6F, Theme.AURUM, 80);
+        play(level, e.position(), SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.8F);
+        play(level, e.position(), SoundEvents.ELYTRA_FLYING, 1.2F, 1.3F);
+    }
+
+    /** 5.5 s: the drawn frame flash */
+    public static void aurumLineart(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, TINT, e.position(), UP, 0.85F, 0, WHITE, 3);
+        play(level, e.position(), SoundEvents.TRIDENT_THUNDER.value(), 1.5F, 1.8F);
+    }
+
+    /** 6 s: night falls and the great rune circle opens above him */
+    public static void aurumGate(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, TINT, e.position(), UP, 0.3F, 0, NIGHT, 170);
+        Vec3 c = e.position().add(homeForward(e).scale(4)).add(0, 11, 0);
+        fx(level, GATE, c, e.getEyePosition().subtract(c).normalize(), 14.0F, 0, Theme.AURUM, 400);
+        fx(level, PILLAR, home(e), UP, 90.0F, 0.6F, Theme.AURUM, 400);
+        play(level, e.position(), SoundEvents.BEACON_ACTIVATE, 3.0F, 0.9F);
+        play(level, e.position(), SoundEvents.END_PORTAL_SPAWN, 1.0F, 1.6F);
+    }
+
+    /** 6.5 s: hundreds of portals fill the sky */
+    public static void aurumPortals(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, PORTAL_WALL, home(e), homeForward(e), WALL_R, 0, Theme.AURUM, 390);
+        play(level, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 4.0F, 0.5F);
+        play(level, e.position(), SoundEvents.END_PORTAL_FRAME_FILL, 3.0F, 0.6F);
+    }
+
+    /** 7-15 s: swords pour out of the portals (light at first, then a torrent streaming past him) */
+    public static void aurumRain(LivingEntityPatch<?> patch, int count, boolean torrent) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        RandomSource r = level.random;
+        for (int i = 0; i < count; i++) {
+            Vec3 from = FxShapes.portalPoint(home(e), homeForward(e), WALL_R, r.nextInt(FxShapes.WALL_PORTALS), FxShapes.WALL_PORTALS);
+            launch(level, e, from, rainTarget(level, e, r, 34), 2.6 + r.nextDouble() * 0.7, 1.7F + r.nextFloat() * 0.7F, 0.3F, 1.8F);
+        }
+        if (torrent) {
+            // golden streams rushing past the king
+            Vec3 f = homeForward(e);
+            Vec3 side = new Vec3(-f.z, 0, f.x);
+            for (int i = 0; i < 3; i++) {
+                Vec3 o = e.position().add(side.scale((r.nextDouble() - 0.5) * 8)).add(0, 1 + (r.nextDouble() - 0.3) * 5, 0);
+                fx(level, STREAK, o.subtract(f.scale(14)).add(0, 4, 0), o.add(f.scale(10)).subtract(0, 3, 0), 0.06F, 0, Theme.AURUM, 8);
+            }
+        }
+        if (r.nextInt(2) == 0) {
+            play(level, e.position(), SoundEvents.ARROW_SHOOT, 1.6F, 1.5F + r.nextFloat() * 0.4F);
+        }
+    }
+
+    /** 15.5-17.5 s: white screen, then the glass breaks */
+    public static void aurumWhiteout(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, TINT, e.position(), UP, 0.95F, 0, WHITE, 20);
+        play(level, e.position(), SoundEvents.BEACON_DEACTIVATE, 3.0F, 1.8F);
+    }
+
+    public static void aurumShatter(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, SHATTER, e.position(), UP, 0, 0, Theme.AURUM, 22);
+        fx(level, TINT, e.position(), UP, 0.3F, 0, NIGHT, 160);
+        fx(level, SHAKE, e.position(), UP, 1.6F, 0, Theme.AURUM, 0);
+        play(level, e.position(), SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
+        play(level, e.position(), SoundEvents.GLASS_BREAK, 3.0F, 0.8F);
+    }
+
+    /** 18-21.5 s: giant swords slash diagonally down onto the land, with black/white impact frames */
+    public static void aurumGiants(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        RandomSource r = level.random;
+        Vec3 f = homeForward(e);
+        Vec3 side = new Vec3(-f.z, 0, f.x);
+        for (int i = 0; i < 2; i++) {
+            Vec3 to = rainTarget(level, e, r, 24);
+            Vec3 from = to.add(side.scale((r.nextBoolean() ? 1 : -1) * (18 + r.nextDouble() * 10))).add(f.scale(-8)).add(0, 34, 0);
+            launch(level, e, from, to, 2.4, 9.0F + r.nextFloat() * 3, 1.2F, 4.5F);
+        }
+        play(level, e.position(), SoundEvents.WITHER_SHOOT, 2.0F, 0.7F);
+    }
+
+    public static void aurumImpactFrame(LivingEntityPatch<?> patch, boolean black) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, TINT, e.position(), UP, 0.9F, 0, black ? BLACK : WHITE, 2);
+        fx(level, SHAKE, e.position(), UP, 1.2F, 0, Theme.AURUM, 0);
+    }
+
+    /** 22-24 s: under the rune circle, a curtain of swords falls straight down */
+    public static void aurumCurtain(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        RandomSource r = level.random;
+        Vec3 zone = goldenZone(e);
+        for (int i = 0; i < 10; i++) {
+            Vec3 to = ground(level, zone.x + (r.nextDouble() - 0.5) * 34, zone.z + (r.nextDouble() - 0.5) * 34);
+            Vec3 from = to.add((r.nextDouble() - 0.5) * 2, 30 + r.nextDouble() * 6, (r.nextDouble() - 0.5) * 2);
+            launch(level, e, from, to, 3.0, 1.6F + r.nextFloat() * 0.5F, 0.3F, 1.8F);
+        }
+        play(level, zone, SoundEvents.ARROW_SHOOT, 1.6F, 1.8F);
+    }
+
+    /** 25-28 s: the golden vortex coils into a glowing lens */
+    public static void aurumVortex(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = goldenZone(e).add(0, 12, 0);
+        fx(level, SPIRAL, c, UP, 14.0F, 0, Theme.AURUM, 46);
+        fx(level, LIGHTNING, c.add(10, 6, -4), c.add(16, -8, 2), 0, 0, Theme.AURUM, 6);
+        play(level, c, SoundEvents.ELYTRA_FLYING, 3.0F, 0.8F);
+    }
+
+    public static void aurumLens(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = goldenZone(e).add(0, 12, 0);
+        fx(level, SUN, c, Vec3.ZERO, 1.8F, 0, Theme.AURUM, 30);
+        fx(level, RING, c, e.getEyePosition().subtract(c), 10.0F, 0, Theme.AURUM, 18);
+        fx(level, RING, c, e.getEyePosition().subtract(c), 6.0F, 0, Theme.AURUM, 12);
+        play(level, c, SoundEvents.BEACON_ACTIVATE, 3.0F, 1.4F);
+    }
+
+    /** 29.5-37 s: three colossal swords descend slowly and plunge into the land */
+    public static void aurumColossi(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 z = goldenZone(e);
+        Vec3 f = homeForward(e);
+        Vec3 side = new Vec3(-f.z, 0, f.x);
+        Vec3[] spots = {z.add(f.scale(4)), z.add(side.scale(9)), z.add(side.scale(-9))};
+        for (int i = 0; i < 3; i++) {
+            Vec3 from = spots[i].add(0, 66 + i * 3, 0);
+            launch(level, e, from, spots[i], 1.35, 32.0F, 2.5F, 8.0F);
+            fx(level, RING, from.subtract(0, 10, 0), UP, 12.0F, 0, Theme.AURUM, 40);
+        }
+        play(level, e.position(), SoundEvents.WITHER_SPAWN, 1.2F, 1.5F);
+    }
+
+    /** 41-48 s: he ignites */
+    public static void aurumIgnite(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, AURA, e.position(), UP, 1.4F, 0, FIRE, 34);
+        fx(level, SUN, e.position().add(0, 1.1, 0), Vec3.ZERO, 1.5F, 0, FIRE, 32);
+        fx(level, SPARKS, e.position().add(0, 1, 0), UP, 40, 0.6F, FIRE, 20);
+        fx(level, TINT, e.position(), UP, 0.3F, 0, FIRE, 40);
+        play(level, e.position(), SoundEvents.BLAZE_SHOOT, 3.0F, 0.5F);
+        play(level, e.position(), SoundEvents.FIRECHARGE_USE, 3.0F, 0.6F);
+        e.getPersistentData().putDouble(LAST + "x", e.getX());
+        e.getPersistentData().putDouble(LAST + "y", e.getY());
+        e.getPersistentData().putDouble(LAST + "z", e.getZ());
+    }
+
+    /** 48.5-54 s: he dives as a meteor, leaving a trail of fire */
+    public static void aurumMeteorTrail(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        CompoundTag d = e.getPersistentData();
+        Vec3 last = new Vec3(d.getDouble(LAST + "x"), d.getDouble(LAST + "y"), d.getDouble(LAST + "z")).add(0, 1, 0);
+        Vec3 now = e.position().add(0, 1, 0);
+        fx(level, STREAK, last, now, 0.5F, 0, FIRE, 16);
+        fx(level, SUN, now, Vec3.ZERO, 1.6F, 0, FIRE, 5);
+        d.putDouble(LAST + "x", e.getX());
+        d.putDouble(LAST + "y", e.getY());
+        d.putDouble(LAST + "z", e.getZ());
+        play(level, now, SoundEvents.FIRECHARGE_USE, 1.5F, 0.5F);
+    }
+
+    /** 54-70 s: impact, the explosion dome, a pillar of fire and rings of flame */
+    public static void aurumNuke(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 z = e.position();
+        fx(level, TINT, z, UP, 0.95F, 0, WHITE, 3);
+        fx(level, DOME, z, UP, 34.0F, 0, FIRE, 44);
+        fx(level, DOME, z, UP, 18.0F, 0, Theme.AURUM, 26);
+        fx(level, PILLAR, z, UP, 110.0F, 9.0F, FIRE, 80);
+        fx(level, RING, z.add(0, 0.3, 0), UP, 46.0F, 0, FIRE, 36);
+        fx(level, SPARKS, z.add(0, 1, 0), UP, 140, 1.9F, FIRE, 30);
+        fx(level, FLASH, z, UP, 1.0F, 0, FIRE, 0);
+        fx(level, SHAKE, z, UP, 4.5F, 0, FIRE, 0);
+        blast(e, z, 20, 4.5F, 1.8);
+        play(level, z, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.4F);
+        play(level, z, SoundEvents.DRAGON_FIREBALL_EXPLODE, 5.0F, 0.5F);
+        play(level, z, SoundEvents.TRIDENT_THUNDER.value(), 5.0F, 0.6F);
+    }
+
+    public static void aurumAftershock(LivingEntityPatch<?> patch, int wave) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 z = e.position();
+        if (wave == 0) {
+            fx(level, TINT, z, UP, 0.42F, 0, FIRE, 70);
+        }
+        fx(level, RING, z.add(0, 0.2 + wave * 0.4, 0), UP, 22.0F + wave * 8, 0, FIRE, 26);
+        fx(level, RING, z.add(0, 6 + wave * 3, 0), UP, 10.0F + wave * 3, 0, Theme.AURUM, 20);
+        fx(level, SPARKS, z.add(0, 4, 0), UP, 50, 1.2F, FIRE, 22);
+        fx(level, SHAKE, z, UP, 2.0F - wave * 0.4F, 0, FIRE, 0);
+        blast(e, z, 14, 1.0F, 0.8);
+        play(level, z, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F + wave * 0.1F);
+    }
+
+    // ================================================================== CRIMSON: Lua de Sangue
+
+    public static void crimsonMoon(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        saveHome(e);
+        Vec3 f = KLEffects.forward(e);
+        fx(level, TINT, e.position(), UP, 0.32F, 0, Theme.CRIMSON, 182);
+        fx(level, SUN, e.position().add(f.scale(32)).add(0, 24, 0), Vec3.ZERO, 7.0F, 0, Theme.CRIMSON, 184);
+        fx(level, AURA, e.position(), UP, 1.3F, 0, Theme.CRIMSON, 40);
+        play(level, e.position(), SoundEvents.WITHER_AMBIENT, 1.5F, 0.5F);
+    }
+
+    public static void crimsonPhantom(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        long now = level.getGameTime();
+        Vec3 before = e.position().add(0, 1, 0);
+        LivingEntity target = enemies(e, home(e), 24).stream()
+            .filter(t -> now - t.getPersistentData().getLong(MARK) > 120)
+            .min(Comparator.comparingDouble(t -> t.distanceToSqr(e)))
+            .orElse(null);
+        Vec3 f;
+        if (target != null) {
+            Vec3 dir = target.position().subtract(e.position());
+            dir = new Vec3(dir.x, 0, dir.z);
+            dir = dir.lengthSqr() < 1.0E-4 ? KLEffects.forward(e) : dir.normalize();
+            Vec3 dest = null;
+            float yaw = 0;
+            // behind the target if there is room, else in front of it, else stay and cut from range
+            search:
+            for (double side : new double[]{1.6, -1.6, 2.4, -2.4, 0.9}) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    Vec3 cand = target.position().add(dir.scale(side)).add(0, dy, 0);
+                    if (!free(level, cand)) {
+                        continue;
+                    }
+                    dest = cand;
+                    Vec3 look = side > 0 ? dir.scale(-1) : dir;
+                    yaw = (float) (Mth.atan2(-look.x, look.z) * Mth.RAD_TO_DEG);
+                    break search;
+                }
+            }
+            if (dest != null) {
+                if (e instanceof ServerPlayer sp) {
+                    sp.teleportTo(level, dest.x, dest.y, dest.z, yaw, 0.0F);
+                } else {
+                    e.teleportTo(dest.x, dest.y, dest.z);
+                }
+            }
+            target.getPersistentData().putLong(MARK, now);
+            KLEffects.hurt(e, target, KLEffects.baseDamage(e) * 1.0F);
+            fx(level, HIT, target.position().add(0, target.getBbHeight() * 0.55, 0), dir, 1.4F, 0, Theme.CRIMSON, 8);
+            f = dir;
+        } else {
+            f = KLEffects.forward(e);
+        }
+        Vec3 after = e.position().add(0, 1, 0);
+        fx(level, STREAK, before, after, 0.09F, 0, Theme.CRIMSON, 14);
+        fx(level, SLASH, after, f, (level.random.nextFloat() - 0.5F) * 140, 3.0F, Theme.CRIMSON, 9);
+        play(level, after, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 0.6F + level.random.nextFloat() * 0.3F);
+    }
+
+    private static boolean free(ServerLevel level, Vec3 feet) {
+        net.minecraft.core.BlockPos p = net.minecraft.core.BlockPos.containing(feet);
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+            && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty();
+    }
+
+    public static void crimsonReturn(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 h = home(e);
+        Vec3 before = e.position().add(0, 1, 0);
+        Vec3 f = homeForward(e);
+        float yaw = (float) (Mth.atan2(-f.x, f.z) * Mth.RAD_TO_DEG);
+        if (e instanceof ServerPlayer sp) {
+            sp.teleportTo(level, h.x, h.y, h.z, yaw, 0.0F);
+        } else {
+            e.teleportTo(h.x, h.y, h.z);
+        }
+        fx(level, STREAK, before, h.add(0, 1, 0), 0.1F, 0, Theme.CRIMSON, 14);
+    }
+
+    public static void crimsonFinale(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        long now = level.getGameTime();
+        float dmg = KLEffects.baseDamage(e) * 2.8F;
+        play(level, e.position(), SoundEvents.IRON_TRAPDOOR_CLOSE, 2.0F, 1.6F);
+        for (LivingEntity hit : enemies(e, home(e), 34)) {
+            if (now - hit.getPersistentData().getLong(MARK) > 140) {
+                continue;
+            }
+            Vec3 c = hit.position().add(0, hit.getBbHeight() * 0.55, 0);
+            fx(level, CUT_X, c, UP, Math.max(2.2F, hit.getBbHeight() * 1.5F), 0, Theme.CRIMSON, 14);
+            KLEffects.hurt(e, hit, dmg);
+            hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
+        }
+        Vec3 f = homeForward(e);
+        fx(level, DOME, e.position().add(f.scale(32)).add(0, 24, 0), UP, 10.0F, 0, Theme.CRIMSON, 18);
+        fx(level, FLASH, e.position(), UP, 0.8F, 0, Theme.CRIMSON, 0);
+        fx(level, SHAKE, e.position(), UP, 2.5F, 0, Theme.CRIMSON, 0);
+        play(level, e.position(), SoundEvents.PLAYER_ATTACK_CRIT, 2.0F, 0.6F);
+        play(level, e.position(), SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.4F);
+    }
+
+    // ================================================================== STORM: Ira do Trovao (~8 s)
+    // charge -> plant the blade -> a web of chained lightning between every enemy -> heaven strikes the blade -> thunder spear
+
+    private static Vec3 blade(LivingEntity e) {
+        return e.position().add(KLEffects.forward(e).scale(1.0)).add(0, 0.2, 0);
+    }
+
+    public static void stormCharge(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, TINT, e.position(), UP, 0.35F, 0, Theme.STORM, 164);
+        fx(level, AURA, e.position(), UP, 1.2F, 0, Theme.STORM, 30);
+        play(level, e.position(), SoundEvents.BEACON_POWER_SELECT, 1.5F, 1.6F);
+    }
+
+    /** electricity coils around the wielder while charging */
+    public static void stormCoil(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        RandomSource r = level.random;
+        Vec3 c = e.position().add(0, 1.0, 0);
+        for (int i = 0; i < 4; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Vec3 o = c.add(Math.cos(a) * 2.2, (r.nextDouble() - 0.3) * 2, Math.sin(a) * 2.2);
+            fx(level, LIGHTNING, o, c.add((r.nextDouble() - 0.5) * 0.6, (r.nextDouble() - 0.5), (r.nextDouble() - 0.5) * 0.6), 0, 0, Theme.STORM, 4);
+        }
+        play(level, c, SoundEvents.CONDUIT_ATTACK_TARGET, 1.0F, 1.8F);
+    }
+
+    public static void stormPlant(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 b = blade(e);
+        fx(level, RING, b, UP, 16.0F, 0, Theme.STORM, 20);
+        fx(level, RING, b, UP, 8.0F, 0, Theme.STORM, 14);
+        fx(level, SPARKS, b, UP, 50, 0.9F, Theme.STORM, 18);
+        fx(level, FLASH, b, UP, 0.4F, 0, Theme.STORM, 0);
+        fx(level, SHAKE, b, UP, 1.5F, 0, Theme.STORM, 0);
+        KLEffects.damageArea(e, b, 5, 0.8F);
+        play(level, b, SoundEvents.ANVIL_LAND, 1.5F, 0.6F);
+        play(level, b, SoundEvents.LIGHTNING_BOLT_IMPACT, 2.0F, 1.2F);
+    }
+
+    /** chained lightning: from the planted blade to the nearest enemy, then enemy to enemy */
+    public static void stormWeb(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 from = blade(e);
+        fx(level, RING, from, UP, 7.0F, 0, Theme.STORM, 10);
+        List<LivingEntity> left = new java.util.ArrayList<>(enemies(e, e.position(), 20));
+        int hops = 0;
+        while (!left.isEmpty() && hops < 10) {
+            final Vec3 f0 = from;
+            LivingEntity next = left.stream().min(Comparator.comparingDouble(t -> t.position().distanceToSqr(f0))).get();
+            left.remove(next);
+            Vec3 to = next.position().add(0, next.getBbHeight() * 0.55, 0);
+            fx(level, LIGHTNING, from, to, 0, 0, Theme.STORM, 6);
+            KLEffects.hurt(e, next, KLEffects.baseDamage(e) * 0.5F);
+            next.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 5));
+            from = to;
+            hops++;
+        }
+        play(level, e.position(), SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2F, 1.4F + level.random.nextFloat() * 0.3F);
+    }
+
+    public static void stormSkyBolt(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        RandomSource r = level.random;
+        List<LivingEntity> targets = enemies(e, e.position(), 20);
+        Vec3 at = !targets.isEmpty() && r.nextFloat() < 0.5F ? targets.get(r.nextInt(targets.size())).position()
+            : ground(level, e.getX() + (r.nextDouble() - 0.5) * 30, e.getZ() + (r.nextDouble() - 0.5) * 30);
+        fx(level, LIGHTNING, at.add((r.nextDouble() - 0.5) * 4, 28, (r.nextDouble() - 0.5) * 4), at, 0, 0, Theme.STORM, 7);
+        fx(level, RING, at.add(0, 0.1, 0), UP, 2.6F, 0, Theme.STORM, 8);
+        KLEffects.damageArea(e, at, 2.4, 0.5F);
+    }
+
+    /** heaven answers: a colossal bolt strikes the raised blade */
+    public static void stormGather(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 tip = e.position().add(0, 2.8, 0);
+        for (int i = 0; i < 3; i++) {
+            fx(level, LIGHTNING, tip.add((i - 1) * 3, 42, (i - 1) * 2), tip, 0, 0, Theme.STORM, 12);
+        }
+        fx(level, PILLAR, e.position(), UP, 44.0F, 1.4F, Theme.STORM, 16);
+        fx(level, SUN, tip, Vec3.ZERO, 1.2F, 0, Theme.STORM, 14);
+        fx(level, FLASH, tip, UP, 0.8F, 0, Theme.STORM, 0);
+        fx(level, SHAKE, tip, UP, 2.0F, 0, Theme.STORM, 0);
+        play(level, tip, SoundEvents.TRIDENT_THUNDER.value(), 4.0F, 0.7F);
+        play(level, tip, SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 1.0F);
+    }
+
+    /** the thunder spear: a horizontal lance of lightning tearing through everything ahead */
+    public static void stormSpear(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 f = KLEffects.forward(e);
+        Vec3 a = e.position().add(0, 1.4, 0).add(f.scale(1.2));
+        Vec3 b = a.add(f.scale(32));
+        for (int i = 0; i < 3; i++) {
+            fx(level, LIGHTNING, a, b.add(0, (i - 1) * 0.8, 0), 0, 0, Theme.STORM, 12);
+        }
+        fx(level, STREAK, a, b, 0.6F, 0, Theme.STORM, 14);
+        float dmg = KLEffects.baseDamage(e) * 3.0F;
+        for (LivingEntity hit : enemies(e, a.add(f.scale(16)), 18)) {
+            Vec3 p = hit.position().add(0, hit.getBbHeight() * 0.5, 0);
+            double t = Mth.clamp(p.subtract(a).dot(f), 0, 32);
+            if (p.distanceTo(a.add(f.scale(t))) < 3.0) {
+                KLEffects.hurt(e, hit, dmg);
+                hit.setDeltaMovement(f.x * 1.6, 0.5, f.z * 1.6);
+                hit.hurtMarked = true;
+                fx(level, HIT, p, f, 1.4F, 0, Theme.STORM, 8);
+            }
+        }
+        Vec3 end = ground(level, b.x, b.z);
+        fx(level, DOME, end, UP, 12.0F, 0, Theme.STORM, 22);
+        fx(level, RING, end.add(0, 0.2, 0), UP, 18.0F, 0, Theme.STORM, 18);
+        fx(level, SPARKS, end.add(0, 1, 0), UP, 70, 1.3F, Theme.STORM, 20);
+        fx(level, FLASH, a, UP, 0.9F, 0, Theme.STORM, 0);
+        fx(level, SHAKE, a, UP, 3.0F, 0, Theme.STORM, 0);
+        KLEffects.damageArea(e, end, 9, 2.0F);
+        play(level, a, SoundEvents.TRIDENT_THUNDER.value(), 4.0F, 1.2F);
+        play(level, end, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.8F);
+    }
+
+    public static void stormAfter(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, RING, e.position().add(0, 0.2, 0), UP, 24.0F, 0, Theme.STORM, 22);
+        fx(level, SPARKS, e.position().add(0, 1, 0), UP, 40, 1.0F, Theme.STORM, 18);
+    }
+
+    // ================================================================== VOID: Colapso Estelar
+
+    private static Vec3 starCentre(LivingEntity e) {
+        return home(e).add(homeForward(e).scale(11)).add(0, 5.0, 0);
+    }
+
+    public static void voidLeap(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        saveHome(e);
+        fx(level, TINT, e.position(), UP, 0.35F, 0, Theme.VOID, 184);
+        fx(level, RING, e.position().add(0, 0.05, 0), UP, 5.0F, 0, Theme.VOID, 14);
+        fx(level, AURA, e.position(), UP, 1.2F, 0, Theme.VOID, 30);
+        play(level, e.position(), SoundEvents.ENDER_DRAGON_FLAP, 1.5F, 0.8F);
+    }
+
+    public static void voidStar(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        fx(level, BLACK_HOLE, starCentre(e), UP, 5.5F, 0, Theme.VOID, 126);
+        fx(level, SHAKE, starCentre(e), UP, 1.5F, 0, Theme.VOID, 0);
+        play(level, starCentre(e), SoundEvents.WARDEN_SONIC_CHARGE, 3.0F, 0.5F);
+    }
+
+    public static void voidPull(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = starCentre(e);
+        for (LivingEntity hit : enemies(e, c, 30)) {
+            Vec3 pull = c.subtract(hit.position()).normalize().scale(1.0);
+            hit.setDeltaMovement(pull.x, Math.max(0.15, pull.y * 0.6), pull.z);
+            hit.hurtMarked = true;
+        }
+        KLEffects.damageArea(e, c, 7, 0.35F);
+        play(level, c, SoundEvents.PORTAL_AMBIENT, 1.5F, 0.5F);
+    }
+
+    public static void voidSupernova(LivingEntityPatch<?> patch) {
+        LivingEntity e = patch.getOriginal();
+        ServerLevel level = server(e);
+        if (level == null) {
+            return;
+        }
+        Vec3 c = starCentre(e);
+        fx(level, DOME, c.subtract(0, 4.5, 0), UP, 24.0F, 0, Theme.VOID, 30);
+        fx(level, RING, c.subtract(0, 4.3, 0), UP, 34.0F, 0, Theme.VOID, 26);
+        fx(level, RING, c, UP, 18.0F, 0, Theme.VOID, 18);
+        fx(level, SPARKS, c, UP, 100, 1.6F, Theme.VOID, 24);
+        fx(level, FLASH, c, UP, 0.9F, 0, Theme.VOID, 0);
+        fx(level, SHAKE, c, UP, 3.5F, 0, Theme.VOID, 0);
+        blast(e, c, 14, 4.0F, 1.8);
+        play(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.4F);
+        play(level, c, SoundEvents.END_PORTAL_SPAWN, 2.0F, 1.2F);
+    }
+}

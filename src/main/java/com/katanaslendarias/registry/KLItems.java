@@ -1,0 +1,53 @@
+package com.katanaslendarias.registry;
+
+import com.katanaslendarias.KatanasLendarias;
+import com.katanaslendarias.item.KatanaItem;
+import com.katanaslendarias.item.Theme;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class KLItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(KatanasLendarias.MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, KatanasLendarias.MODID);
+
+    /** Katana do Sol Dourado: the golden blade of the "gate of swords". */
+    public static final DeferredItem<KatanaItem> AURUM_KATANA = katana("aurum_katana", Theme.AURUM, 10, -2.2F);
+    /** Lua Rubra: crimson moon iai blade. */
+    public static final DeferredItem<KatanaItem> CRIMSON_KATANA = katana("crimson_katana", Theme.CRIMSON, 8, -2.0F);
+    /** Raiou: storm blade. */
+    public static final DeferredItem<KatanaItem> STORM_KATANA = katana("storm_katana", Theme.STORM, 7, -1.8F);
+    /** Eclipse: void blade. */
+    public static final DeferredItem<KatanaItem> VOID_KATANA = katana("void_katana", Theme.VOID, 9, -2.3F);
+
+    /** Model holder for the colossal golden swords of the Golden Gate (not obtainable). */
+    public static final DeferredItem<Item> COLOSSAL_BLADE = ITEMS.registerSimpleItem("colossal_blade", new Item.Properties().stacksTo(1));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+        .title(Component.translatable("itemGroup.katanaslendarias"))
+        .icon(() -> new ItemStack(AURUM_KATANA.get()))
+        .displayItems((params, out) -> {
+            out.accept(AURUM_KATANA.get());
+            out.accept(CRIMSON_KATANA.get());
+            out.accept(STORM_KATANA.get());
+            out.accept(VOID_KATANA.get());
+        })
+        .build());
+
+    private static DeferredItem<KatanaItem> katana(String name, Theme theme, int damage, float speed) {
+        return ITEMS.register(name, () -> new KatanaItem(theme, new Item.Properties()
+            .attributes(SwordItem.createAttributes(KatanaItem.LEGENDARY, damage, speed))
+            .rarity(Rarity.EPIC)
+            .fireResistant()));
+    }
+
+    private KLItems() {
+    }
+}

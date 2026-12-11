@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  X",
+    " C ",
+    "H  "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "minecraft:nether_star"
+    },
+    "H": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "katanaslendarias:aurum_katana",
+    "count": 1
+  }
+}

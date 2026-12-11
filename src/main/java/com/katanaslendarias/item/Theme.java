@@ -1,0 +1,49 @@
+package com.katanaslendarias.item;
+
+import com.katanaslendarias.registry.KLItems;
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.item.Item;
+import org.joml.Vector3f;
+
+/** Visual identity of each legendary katana: colours used by slashes, rings and projectiles. */
+public enum Theme {
+    AURUM(new Vector3f(1.0F, 0.78F, 0.18F), new Vector3f(1.0F, 0.97F, 0.70F)),
+    CRIMSON(new Vector3f(0.90F, 0.04F, 0.10F), new Vector3f(0.25F, 0.0F, 0.02F)),
+    STORM(new Vector3f(0.30F, 0.82F, 1.0F), new Vector3f(0.92F, 0.97F, 1.0F)),
+    VOID(new Vector3f(0.58F, 0.12F, 0.95F), new Vector3f(0.08F, 0.0F, 0.18F));
+
+    public final Vector3f primary;
+    public final Vector3f secondary;
+
+    Theme(Vector3f primary, Vector3f secondary) {
+        this.primary = primary;
+        this.secondary = secondary;
+    }
+
+    public DustParticleOptions dust(float size) {
+        return new DustParticleOptions(this.primary, size);
+    }
+
+    public DustParticleOptions dust2(float size) {
+        return new DustParticleOptions(this.secondary, size);
+    }
+
+    public DustColorTransitionOptions fade(float size) {
+        return new DustColorTransitionOptions(this.primary, this.secondary, size);
+    }
+
+    public Item item() {
+        return switch (this) {
+            case AURUM -> KLItems.AURUM_KATANA.get();
+            case CRIMSON -> KLItems.CRIMSON_KATANA.get();
+            case STORM -> KLItems.STORM_KATANA.get();
+            case VOID -> KLItems.VOID_KATANA.get();
+        };
+    }
+
+    public static Theme byId(int id) {
+        Theme[] v = values();
+        return v[Math.floorMod(id, v.length)];
+    }
+}

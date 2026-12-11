@@ -1,0 +1,36 @@
+package com.katanaslendarias.net;
+
+import com.katanaslendarias.item.Theme;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class KLNetwork {
+    private KLNetwork() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(FxPayload.TYPE, FxPayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.fx.FxClient.spawn(payload)));
+        registrar.playToClient(UltPayloads.Sync.TYPE, UltPayloads.Sync.CODEC,
+            (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.setCharge(payload.charge())));
+        registrar.playToServer(UltPayloads.Request.TYPE, UltPayloads.Request.CODEC,
+            (payload, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
+                }
+            }));
+    }
+
+    public static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, Theme theme, int life) {
+        fx(level, kind, pos, vec, a, b, theme.ordinal(), life);
+    }
+
+    /** palette: 0-3 katana themes, 4 white, 5 black, 6 fire, 7 night sky */
+    public static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
+        PacketDistributor.sendToPlayersNear(level, null, pos.x, pos.y, pos.z, 128.0, new FxPayload(kind, pos, vec, a, b, palette, life));
+    }
+}
