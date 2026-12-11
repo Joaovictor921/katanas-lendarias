@@ -150,7 +150,7 @@ public final class DevAutoTest {
                     com.katanaslendarias.combat.KLUltimates.tryUltimate(sp);
                 });
             });
-            for (int lg : new int[]{150, 300, 362, 378, 381, 383, 385, 387, 395}) {
+            for (int lg : new int[]{115, 128, 160, 169, 172, 174, 176, 180, 190}) {
                 at(base + lg, () -> {
                     Minecraft mc = Minecraft.getInstance();
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -161,10 +161,10 @@ public final class DevAutoTest {
                     });
                 });
             }
-            at(base + (k.startsWith("crimson") ? 372 : 132), () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
-            at(base + (k.startsWith("crimson") ? 370 : 130), () -> shot(k + "_aim"));
+            at(base + 132, () -> KatanasLendarias.LOGGER.info("KLTEST {} aiming={} y={}", k, KLHud.aiming(), Minecraft.getInstance().player.getY()));
+            at(base + 130, () -> shot(k + "_aim"));
             if (!k.endsWith("#hold")) {
-                at(base + (k.startsWith("crimson") ? 380 : 145), KLHud::release);
+                at(base + (k.startsWith("crimson") ? 170 : 145), KLHud::release);
             }
             int[] shots = {20, 60, 100, 150, 162, 180, 215, 300};
             for (int sh : shots) {

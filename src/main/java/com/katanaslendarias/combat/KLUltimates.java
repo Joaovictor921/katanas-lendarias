@@ -271,11 +271,11 @@ public final class KLUltimates {
     private static final String FUGA_AT = "katanaslendarias_fuga_at";
     private static final String FUGA_PENDING = "katanaslendarias_fuga_pending";
     /**
-     * God Wand's "Fu...ga" chant lasts 12.5 s but the arrow would leave at 10 s and cut it short; the arrow now waits
-     * for the whole chant, then is held while you aim, up to 10 s more
+     * God Wand says "Fu" in the first second of its chant: right after it the crosshair appears; the arrow is held while
+     * you aim (up to 15 s) and the "ga!" is said when you release it (see client FugaVoice)
      */
-    private static final int FUGA_CHARGE = 255;
-    private static final int FUGA_HOLD = 200;
+    private static final int FUGA_CHARGE = 22;
+    private static final int FUGA_HOLD = 300;
 
     private static void startFuga(ServerPlayer sp) {
         CompoundTag pd = sp.getPersistentData();
@@ -298,6 +298,7 @@ public final class KLUltimates {
         setCharge(sp, 0);
         sync(sp);
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) KLAnimations.GW_FUGA, 0.0F);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new UltPayloads.FugaCue(0, sp.getId()));
         if (!com.katanaslendarias.compat.GodWandCompat.cast(sp, "fuga")) {
             pd.remove(FUGA);
             pd.remove(AIM);
@@ -353,6 +354,7 @@ public final class KLUltimates {
         } else if (phase > 0 && !pd.getBoolean(FUGA_FIRED)) {
             pd.putBoolean(FUGA_FIRED, true);
             pd.putLong(FUGA_AT + "_launch", now);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new UltPayloads.FugaCue(1, sp.getId()));
             if (phase == 1) {
                 com.katanaslendarias.compat.GodWandCompat.fugaStall(sp);
             }

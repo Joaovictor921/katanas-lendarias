@@ -17,6 +17,8 @@ public final class KLNetwork {
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.fx.FxClient.spawn(payload)));
         registrar.playToClient(UltPayloads.Sync.TYPE, UltPayloads.Sync.CODEC,
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.sync(payload.charge(), payload.aim())));
+        registrar.playToClient(UltPayloads.FugaCue.TYPE, UltPayloads.FugaCue.CODEC,
+            (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.FugaVoice.cue(payload.stage(), payload.entity())));
         registrar.playToClient(PowerPayloads.Cooldown.TYPE, PowerPayloads.Cooldown.CODEC,
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.cooldown(payload.slot(), payload.left(), payload.total())));
         registrar.playToServer(PowerPayloads.Request.TYPE, PowerPayloads.Request.CODEC,

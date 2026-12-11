@@ -1,0 +1,10 @@
+{
+  "fuga_voice": {
+    "sounds": [
+      {
+        "name": "godwand:fuga_charge",
+        "stream": true
+      }
+    ]
+  }
+}

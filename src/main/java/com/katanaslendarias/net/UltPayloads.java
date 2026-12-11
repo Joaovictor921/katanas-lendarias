@@ -21,7 +21,17 @@ public final class UltPayloads {
         }
     }
 
-    /** client -> server: the ultimate key was pressed */
+    /** server -> nearby clients: God Wand Fuga chant started (stage 0) or the arrow was released (stage 1) */
+    public record FugaCue(int stage, int entity) implements CustomPacketPayload {
+        public static final Type<FugaCue> TYPE = new Type<>(KatanasLendarias.id("fuga_cue"));
+        public static final StreamCodec<ByteBuf, FugaCue> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, FugaCue::stage, ByteBufCodecs.VAR_INT, FugaCue::entity, FugaCue::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** client -> server: start the ultimate; target is the locked-on entity id or -1 */
     public record Request(int target) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(KatanasLendarias.id("ult_request"));
