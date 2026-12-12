@@ -84,6 +84,7 @@ public final class DevAutoTest {
 
     private static void build() {
         at(10, () -> {
+            Minecraft.getInstance().options.pauseOnLostFocus = false;
             cmd("gamemode survival");
             cmd("effect give @s minecraft:saturation 9999 10 true");
             cmd("effect give @s minecraft:resistance infinite 4 true");
@@ -117,9 +118,16 @@ public final class DevAutoTest {
             });
         });
         String sets = System.getProperty("kl.sets", "");
+        if (sets.equals("photo")) {
+            photos(t);
+            return;
+        }
         if (!sets.isEmpty()) {
             samurai(t, sets.split(","));
             return;
+        }
+        if (Boolean.getBoolean("kl.photo")) {
+            at(15, () -> Minecraft.getInstance().getWindow().setWindowed(1920, 1080));
         }
         String[] katanas = System.getProperty("kl.katanas", "lunar").split(",");
         for (int i = 0; i < katanas.length; i++) {
@@ -219,6 +227,168 @@ double ring = idxOf(k) * Math.PI / 4 + 0.4;
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> r.accept(server.getPlayerList().getPlayer(mc.player.getUUID())));
+    }
+
+    /** camera at `deg` around the player (0 = in front), looking at height `look` */
+    private static void cam(double deg, double dist, double height, double look, double side) {
+        com.katanaslendarias.client.fx.CineCamera.photo = () -> {
+            Minecraft mc = Minecraft.getInstance();
+            float pt = mc.getTimer().getGameTimeDeltaPartialTick(true);
+            var base = mc.player.getPosition(pt);
+            double a = Math.toRadians(deg);
+            var at = base.add(Math.sin(a) * dist, height, Math.cos(a) * dist);
+            var d = base.add(Math.cos(a) * side, look, -Math.sin(a) * side).subtract(at);
+            float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+            return new com.katanaslendarias.client.fx.CineCamera.View(at, yaw, pitch, 0);
+        };
+    }
+
+    private static void wear(String set) {
+        for (String[] q : new String[][] {{"head", "helmet"}, {"chest", "chestplate"}, {"legs", "leggings"}, {"feet", "boots"}}) {
+            cmd("item replace entity @s armor." + q[0] + " with katanaslendarias:" + set + "_" + q[1]);
+        }
+    }
+
+    /** a flat open spot of the given biome */
+    private static void scenery(net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+        server(sp -> {
+            var l = sp.server.overworld();
+            var hit = l.findClosestBiome3d(b -> b.is(biome), sp.blockPosition(), 6400, 32, 64);
+            var c = hit == null ? sp.blockPosition() : hit.getFirst();
+            int best = 999, bx = c.getX(), bz = c.getZ();
+            for (int dx = -112; dx <= 112; dx += 8) {
+                for (int dz = -112; dz <= 112; dz += 8) {
+                    int x = c.getX() + dx, z = c.getZ() + dz, lo = 999, hi = -999, trees = 0;
+                    for (int i = -9; i <= 9; i += 3) {
+                        for (int k = -9; k <= 9; k += 3) {
+                            l.getChunk((x + i) >> 4, (z + k) >> 4);
+                            int top = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x + i, z + k), solid = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + k);
+                            trees += top > solid ? 4 : 0;
+                            lo = Math.min(lo, solid);
+                            hi = Math.max(hi, solid);
+                        }
+                    }
+                    int far = 0;
+                    for (int q = 0; q < 24; q++) {
+                        int fx = x + (int) (Math.cos(q * 0.2618) * 26), fz = z + (int) (Math.sin(q * 0.2618) * 26);
+                        l.getChunk(fx >> 4, fz >> 4);
+                        far += l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fx, fz) > l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz) ? 1 : 0;
+                    }
+                    int score = (hi - lo) * 3 + trees + Math.max(0, 10 - far) * 3 + (l.getFluidState(new net.minecraft.core.BlockPos(x, lo - 1, z)).isEmpty() ? 0 : 60);
+                    if (score < best) {
+                        best = score;
+                        bx = x;
+                        bz = z;
+                    }
+                }
+            }
+            for (int x = bx - 26; x <= bx + 26; x++) {
+                for (int z = bz - 26; z <= bz + 26; z++) {
+                    int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    for (int k = 2; k >= 0; k--) {
+                        var bp = new net.minecraft.core.BlockPos(x, y + k, z);
+                        if (l.getBlockState(bp).is(net.minecraft.tags.BlockTags.REPLACEABLE) && !l.getBlockState(bp).is(net.minecraft.world.level.block.Blocks.PINK_PETALS)) {
+                            l.setBlock(bp, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            KatanasLendarias.LOGGER.info("KLTEST scenery {} score {} at {} {}", biome.location(), best, bx, bz);
+            sp.teleportTo(l, bx + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), bz + 0.5, 0, 0);
+        });
+    }
+
+    private static void power(int i) {
+        server(sp -> com.katanaslendarias.combat.ArmorPowers.use(sp, i));
+    }
+
+    private static void burst(int from, int step, int n, String name) {
+        for (int i = 0; i < n; i++) {
+            final int k = i;
+            at(from + i * step, () -> shot("photo_" + name + "_" + k));
+        }
+    }
+
+    private static void photos(int t) {
+        at(t - 60, () -> {
+            Minecraft.getInstance().getWindow().setWindowed(1920, 1080);
+            cmd("gamerule sendCommandFeedback false");
+            cmd("gamerule mobGriefing false");
+            cmd("time set 2600");
+            Minecraft.getInstance().options.fov().set(50);
+        });
+        at(t - 40, () -> scenery(net.minecraft.world.level.biome.Biomes.CHERRY_GROVE));
+        t += 420;
+        at(t - 20, () -> {
+            cmd("kill @e[type=!player]");
+            cmd("item replace entity @s weapon.mainhand with katanaslendarias:lunar_katana");
+            Minecraft.getInstance().options.hideGui = true;
+            Minecraft.getInstance().gui.getChat().clearMessages(true);
+            camera(CameraType.THIRD_PERSON_BACK);
+            wear("shogun");
+            cam(24, 3.4, 1.1, 1.25, 0);
+        });
+        burst(t + 30, 10, 2, "shogun_portrait");
+        at(t + 52, () -> cam(-62, 3.6, 1.3, 1.1, 0));
+        burst(t + 60, 10, 1, "sheathed_side");
+        at(t + 70, () -> {
+            cam(35, 4.2, 1.0, 1.1, 0);
+            play(() -> KLAnimations.IAI);
+        });
+        burst(t + 74, 1, 9, "iai");
+        at(t + 100, () -> cam(-28, 3.6, 1.2, 1.1, 0));
+        burst(t + 172, 4, 16, "noto");
+        t += 250;
+        // every armour side by side
+        at(t, () -> {
+            String[] sets = {"tsubame", "kiri", "kame", "tengu", "shogun", "oni", "kitsune", "ryujin", "tsukuyomi"};
+            server(sp -> {
+                for (int i = 0; i < 9; i++) {
+                    var a = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, sp.level());
+                    double x = sp.getX() + (4 - i) * 1.75, z = sp.getZ() + Math.abs(i - 4) * -0.35;
+                    a.setPos(x, sp.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.util.Mth.floor(x), net.minecraft.util.Mth.floor(z)), z);
+                    a.setYRot((i - 4) * -4);
+                    a.setNoBasePlate(true);
+                    a.setShowArms(true);
+                    var set = com.katanaslendarias.armor.ArmorSet.valueOf(sets[i].toUpperCase(java.util.Locale.ROOT));
+                    for (var ty : new net.minecraft.world.item.ArmorItem.Type[] {net.minecraft.world.item.ArmorItem.Type.HELMET, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, net.minecraft.world.item.ArmorItem.Type.LEGGINGS, net.minecraft.world.item.ArmorItem.Type.BOOTS}) {
+                        a.setItemSlot(ty.getSlot(), com.katanaslendarias.registry.KLArmor.piece(set, ty));
+                    }
+                    a.setRightArmPose(new net.minecraft.core.Rotations(-8, 0, 8));
+                    a.setLeftArmPose(new net.minecraft.core.Rotations(-8, 0, -8));
+                    sp.level().addFreshEntity(a);
+                }
+                sp.teleportTo(sp.serverLevel(), sp.getX(), sp.getY(), sp.getZ() - 14, 0, 0);
+            });
+        });
+        at(t + 5, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            var eye = mc.player.position();
+            com.katanaslendarias.client.fx.CineCamera.photo = () -> new com.katanaslendarias.client.fx.CineCamera.View(new net.minecraft.world.phys.Vec3(eye.x, eye.y + 1.9, eye.z + 14 + 7.6), 180, 5, 0);
+        });
+        burst(t + 25, 10, 2, "armors_lineup");
+        at(t + 46, () -> {
+            cmd("kill @e[type=armor_stand]");
+            cmd("tp @s ~ ~ ~14 0 0");
+        });
+        t += 60;
+        Object[][] powers = {{"ryujin", 0, 200, 6.5, 2.2, 1.6}, {"tengu", 0, 160, 5.5, 1.6, 1.4}, {"tsubame", 0, 155, 5.0, 1.5, 1.4}, {"tengu", 0, 30, 6.0, 0.8, 1.5}, {"kitsune", 2, 20, 8.0, 2.2, 1.0}, {"tsukuyomi", 2, 25, 9.0, 4.0, 0.8}, {"kame", 0, 25, 5.0, 1.5, 1.0}, {"kitsune", 1, 28, 6.0, 1.6, 1.6}, {"shogun", 0, 150, 12.0, 3.0, 3.6},
+            {"ryujin", 2, 160, 14.0, 2.5, 4.5}, {"tsukuyomi", 1, 30, 8.0, 3.4, 0.9}, {"oni", 0, 60, 13.0, 2.6, 2.0}, {"ryujin", 1, 70, 12.0, 2.4, 1.6}, {"shogun", 3, 150, 16.0, 4.0, 5.0}};
+        for (Object[] p : powers) {
+            final String set = (String) p[0];
+            final int i = (Integer) p[1];
+            at(t, () -> {
+                cmd("kill @e[type=!player]");
+                cmd("tp @s ~ ~ ~ 0 " + (set.equals("shogun") && i == 3 ? 18 : 4));
+                wear(set);
+                cam((Integer) p[2], (Double) p[3], (Double) p[4], (Double) p[5], 0);
+            });
+            at(t + 25, () -> power(i));
+            burst(t + 31, 4, 11, set + i);
+            at(t + 80, () -> Minecraft.getInstance().player.setDeltaMovement(0, 0, 0));
+            t += 340;
+        }
+        at(t, () -> Minecraft.getInstance().stop());
     }
 
     private static int arenas;

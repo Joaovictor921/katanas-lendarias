@@ -82,13 +82,13 @@ public class HipLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
             katana(t, !(p.getMainHandItem().getItem() instanceof KatanaItem), pose, buffer, light);
             pose.popPose();
         }
-        wings(p, pose, buffer, partial);
+        wings(p, pose, buffer, light, partial);
         pose.popPose();
     }
 
     // ------------------------------------------------------------------ wings
 
-    private static void wings(AbstractClientPlayer p, PoseStack pose, MultiBufferSource buffer, float partial) {
+    private static void wings(AbstractClientPlayer p, PoseStack pose, MultiBufferSource buffer, int light, float partial) {
         ArmorSet s = SamuraiClient.flying(p);
         if (s == null) {
             return;
@@ -98,10 +98,13 @@ public class HipLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
         float speed = dragon ? 0.39F : crow ? 0.57F : 0.8F, span = dragon ? 2.5F : crow ? 1.75F : 1.25F;
         boolean gliding = p.getDeltaMovement().horizontalDistance() > 0.35;
         float flap = Mth.sin(t * speed) * (gliding ? 0.22F : 0.48F);
-        VertexConsumer v = buffer.getBuffer(RenderType.entityTranslucentEmissive(KatanasLendarias.id("textures/fx/" + (dragon ? "membrane" : "feather") + ".png")));
+        // real feathers are solid and lit like the body (shader packs drop dark translucent ones), the wings of light glow
+        var tex = KatanasLendarias.id("textures/fx/" + (dragon ? "membrane" : "feather") + ".png");
+        VertexConsumer v = buffer.getBuffer(dragon ? RenderType.entityTranslucentEmissive(tex) : RenderType.entityCutoutNoCull(tex));
+        int lit = crow ? light : LightTexture.FULL_BRIGHT;
         Matrix4f m = pose.last().pose();
-        int[] c = dragon ? new int[] {70, 235, 215} : crow ? new int[] {46, 40, 52} : new int[] {190, 238, 255};
-        int alpha = dragon ? 205 : crow ? 250 : 215;
+        int[] c = dragon ? new int[] {70, 235, 215} : crow ? new int[] {74, 66, 84} : new int[] {190, 238, 255};
+        int alpha = dragon ? 205 : 255;
         for (int side = -1; side <= 1; side += 2) {
             if (dragon) {
                 // two bent panels: shoulder to wrist, wrist to tip
@@ -119,7 +122,7 @@ public class HipLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
                 float dx = side * Mth.cos(ang), dy = -Mth.sin(ang), dz = 0.22F + 0.16F * k, nx = -dy * w, ny = dx * w;
                 float shade = 0.72F + 0.28F * (1 - k), ex = sx + dx * len, ey = sy + dy * len, ez = sz + dz * len;
                 int[] q = {(int) (c[0] * shade), (int) (c[1] * shade), (int) (c[2] * shade)};
-                quad(v, m, new float[] {sx - nx, sy - ny, sz}, new float[] {sx + nx, sy + ny, sz}, new float[] {ex + nx, ey + ny, ez}, new float[] {ex - nx, ey - ny, ez}, 0, 1, q, alpha);
+                quad(v, m, new float[] {sx - nx, sy - ny, sz}, new float[] {sx + nx, sy + ny, sz}, new float[] {ex + nx, ey + ny, ez}, new float[] {ex - nx, ey - ny, ez}, 0, 1, q, alpha, lit);
             }
         }
     }
@@ -130,14 +133,14 @@ public class HipLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
 
     /** a strip of membrane hanging from the bone a-b */
     private static void panel(VertexConsumer v, Matrix4f m, float[] a, float[] b, float u0, float u1, float drop0, float drop1, int[] c, int alpha) {
-        quad(v, m, a, b, new float[] {b[0], b[1] + drop1, b[2] + drop1 * 0.12F}, new float[] {a[0], a[1] + drop0, a[2] + drop0 * 0.05F}, u0, u1, c, alpha);
+        quad(v, m, a, b, new float[] {b[0], b[1] + drop1, b[2] + drop1 * 0.12F}, new float[] {a[0], a[1] + drop0, a[2] + drop0 * 0.05F}, u0, u1, c, alpha, LightTexture.FULL_BRIGHT);
     }
 
-    private static void quad(VertexConsumer v, Matrix4f m, float[] a, float[] b, float[] c, float[] d, float u0, float u1, int[] col, int alpha) {
+    private static void quad(VertexConsumer v, Matrix4f m, float[] a, float[] b, float[] c, float[] d, float u0, float u1, int[] col, int alpha, int light) {
         float[][] p = {a, b, c, d};
         float[] u = {u0, u1, u1, u0}, w = {0, 0, 1, 1};
         for (int i = 0; i < 4; i++) {
-            v.addVertex(m, p[i][0], p[i][1], p[i][2]).setColor(col[0], col[1], col[2], alpha).setUv(u[i], w[i]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            v.addVertex(m, p[i][0], p[i][1], p[i][2]).setColor(col[0], col[1], col[2], alpha).setUv(u[i], w[i]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
         }
     }
 
@@ -178,7 +181,7 @@ public class HipLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
             if (SamuraiClient.flying(p) != null) {
                 pose.pushPose();
                 MathUtils.mulStack(pose, new OpenMatrix4f(BODY).mulFront(chest));
-                wings(p, pose, buffer, partial);
+                wings(p, pose, buffer, light, partial);
                 pose.popPose();
             }
         }

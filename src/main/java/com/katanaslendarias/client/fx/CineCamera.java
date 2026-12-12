@@ -340,8 +340,14 @@ public final class CineCamera {
     public record View(Vec3 pos, float yaw, float pitch, float roll) {
     }
 
+    /** development only: a fixed camera for screenshots */
+    public static java.util.function.Supplier<View> photo;
+
     /** called at the end of Camera.setup */
     public static View view(Vec3 normalPos, float normalYaw, float normalPitch, float partial) {
+        if (photo != null) {
+            return photo.get();
+        }
         Minecraft mc = Minecraft.getInstance();
         if (!active || mc.level == null || mc.player == null) {
             return null;

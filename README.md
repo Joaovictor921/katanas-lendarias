@@ -114,3 +114,7 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 - **Lunar**: se for dia, o céu escurece só durante a cena, e a lua sai do lugar onde a lua do jogo está. Depois o dia volta.
 - **Singularidade**: a ultimate virou **Gravidade Invertida** (o chão se solta, flutua e desaba). Ela era igual ao buraco negro do Vazio.
 - **33 sons novos**, criados para o mod, nos golpes, poderes e ultimates.
+
+
+## Novidades da 1.4.1
+- Corrigido: com shader ligado, as asas do Tengu não apareciam durante o voo. As asas da Andorinha também ficaram mais firmes.
