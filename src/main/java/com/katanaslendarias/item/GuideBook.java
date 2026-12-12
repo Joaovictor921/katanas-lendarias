@@ -86,7 +86,7 @@ public final class GuideBook {
 
     public static ItemStack create(boolean vanguard) {
         List<Filterable<Component>> pages = new ArrayList<>();
-        pages.add(Filterable.passThrough(t("§l§6Katanas Lendárias§r\n\n")
+        pages.add(Filterable.passThrough(t("§l§6Tsukikage§r\n§oKatanas Lendárias§r\n\n")
             .append(t("Cada katana tem seus próprios combos, habilidade inata, poderes e ultimate.\n\n"))
             .append(t("Quanto mais forte, mais difícil de forjar: §2★§r se cria na bancada, §6★★§r evolui de uma ★, §5★★★§r evolui de uma ★★."))));
         pages.add(Filterable.passThrough(t("§lControles§r\n\n§2X§r  Dash\n§2B§r  Poder 1\n§2N§r  Poder 2\n§2V§r  Ultimate\n§2Segurar clique§r  Habilidade inata\n\n")
@@ -134,7 +134,7 @@ public final class GuideBook {
             pages.add(Filterable.passThrough(page));
         }
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Katanas Lendárias"), "Ferreiro Lendário", 0, pages, true));
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Tsukikage"), "Ferreiro Lendário", 0, pages, true));
         return book;
     }
 }

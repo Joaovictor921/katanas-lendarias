@@ -1,6 +1,8 @@
-# Katanas Lendárias
+# Tsukikage: Katanas Lendárias
 
-Addon para **Epic Fight** (NeoForge **1.21.1**) com quatro katanas lendárias em 3D, combos com animações no estilo do sistema de postura do Vanguard, efeitos visuais próprios (sem partículas vanilla) e uma **ultimate** cinematográfica para cada katana.
+![Tsukikage](docs/banner.png)
+
+Addon para **Epic Fight** (NeoForge **1.21.1**) com 21 katanas lendárias em 3D e nove armaduras samurai, combos com animações no estilo do sistema de postura do Vanguard, efeitos visuais próprios (sem partículas vanilla) e uma **ultimate** cinematográfica para cada katana.
 
 | Katana | Habilidade inata | Ultimate (tecla **V**) |
 |---|---|---|
