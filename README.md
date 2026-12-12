@@ -118,3 +118,11 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 
 ## Novidades da 1.4.1
 - Corrigido: com shader ligado, as asas do Tengu não apareciam durante o voo. As asas da Andorinha também ficaram mais firmes.
+
+## Novidades da 1.5.0
+- **Katanas mais fortes**: ★ +5, ★★ +7 e ★★★ +10 de dano. Poderes e ultimates crescem junto, porque usam o dano da katana
+- **Armaduras protegem mais**: mais pontos de armadura, e cada peça corta uma parte de todo golpe (★ 4,5%, ★★ 6,5%, ★★★ 9%)
+- **Invisibilidade de verdade**: nenhum mob enxerga, ouve ou persegue você, nem os chefes do Vanguard. Quem estava atacando perde o alvo na hora. Vale para a armadura da Névoa e para a katana das Sombras
+- **Ultimate do Sol refeita**: as espadas caem sem parar no alvo escolhido, um sol nasce sobre ele, cresce e despenca. Passou de 23 para 12 segundos, sem momentos vazios
+- **Ultimate da Lua corrigida**: a lua sai do céu e cresce sem parar até tocar o chão. Não some mais, não é coberta pelo fogo e não deixa um anel no céu
+- **Sons novos**: 36 sons refeitos ou criados, e todas as ultimates ganharam trilha própria (terremoto, incêndio, nevasca, eletricidade, coração no escuro...)

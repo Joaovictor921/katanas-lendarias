@@ -79,6 +79,7 @@ public final class KLNewUlts {
             Vec3 out = x.position().subtract(c);
             push(x, (out.lengthSqr() < 0.01 ? UP : out.normalize()).scale(0.8 + 0.6 * tier * (1 - k)).add(0, 0.5 + 0.2 * tier, 0));
         }
+        UltSounds.impact(level, c, t);
         KLUltimates.filmImpact(e, c, (float) r, t);
     }
 
@@ -143,6 +144,9 @@ public final class KLNewUlts {
             case SHADOW -> {
                 fxp(level, TINT, e.position(), UP, 0.75F, 0, KLUltimates.BLACK, 160);
                 e.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 160, 0, false, false));
+                if (e instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    Veil.hide(sp, 160);
+                }
                 sound(level, e.position(), SoundEvents.WARDEN_EMERGE, 3.0F, 1.2F);
                 fx(level, MIST, c, UP, 16.0F, 5.0F, t, 140);
             }
@@ -169,9 +173,10 @@ public final class KLNewUlts {
                 sound(level, c, SoundEvents.SLIME_SQUISH, 3.0F, 0.4F);
             }
             case LUNAR -> {
-                fxp(level, TINT, e.position(), UP, 0.4F, 0, KLUltimates.NIGHT, 84);
+                fxp(level, TINT, e.position(), UP, 0.12F, 0, KLUltimates.NIGHT, 100);
                 // the moon itself falls from the sky onto the target (reaches it at the finale)
-                fx(level, MOON, c.add(60, 230, -40), c.add(0, 8, 0), 20.0F, 0.98F, t, 88);
+                fx(level, MOON, c.add(60, 230, -40), c.add(0, 10, 0), 24.0F, 0.99F, t, 103);
+                sound(level, e.position(), com.katanaslendarias.registry.KLSounds.MOON_RISE.get(), 6.0F, 1.0F);
                 sound(level, c, SoundEvents.BEACON_ACTIVATE, 4.0F, 0.4F);
             }
             case DRAGON -> {
@@ -557,6 +562,7 @@ public final class KLNewUlts {
             push(x, new Vec3(0, 1.4, 0));
         }
         e.removeEffect(MobEffects.INVISIBILITY);
+        Veil.show(e);
         sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.5F);
     }
 

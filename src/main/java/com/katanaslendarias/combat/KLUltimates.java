@@ -267,7 +267,7 @@ public final class KLUltimates {
         AnimationManager.AnimationAccessor<?> anim;
         int ticks;
         switch (katana.theme()) {
-            case AURUM -> { anim = gw ? KLAnimations.GW_SWORD_RAIN : KLAnimations.ULT_AURUM; ticks = 540; }
+            case AURUM -> { anim = gw ? KLAnimations.GW_SWORD_RAIN : KLAnimations.ULT_SUN; ticks = gw ? 540 : 312; }
             case CRIMSON -> { anim = gw ? KLAnimations.GW_FUGA : KLAnimations.ULT_CRIMSON; ticks = gw ? 308 : 186; }
             case VOID -> { anim = gw ? KLAnimations.GW_SUPERNOVA : KLAnimations.ULT_VOID; ticks = gw ? 422 : 186; }
             case PURPLE -> { anim = gw ? KLAnimations.GW_PURPLE : KLAnimations.ULT_PURPLE; ticks = 414; }
@@ -286,12 +286,15 @@ public final class KLUltimates {
             case DRAGON -> { anim = KLAnimations.ULT_DRAGON; ticks = 205; }
             case CRYSTAL -> { anim = KLAnimations.ULT_CRYSTAL; ticks = 185; }
             case VENOM -> { anim = KLAnimations.ULT_VENOM; ticks = 185; }
-            case LUNAR -> { anim = KLAnimations.ULT_LUNAR; ticks = 155; }
+            case LUNAR -> { anim = KLAnimations.ULT_LUNAR; ticks = 172; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
         pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
         film(sp, katana.theme(), at, gw && usesGodWand(katana.theme()));
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
+        if (anim == KLAnimations.ULT_SUN) {
+            KLSun.start(sp, at);
+        }
     }
 
     // ------------------------------------------------------------------ film camera
@@ -305,7 +308,7 @@ public final class KLUltimates {
             return;
         }
         double seconds = switch (t) {
-            case AURUM -> 23.0;
+            case AURUM -> KLSun.IMPACT / 20.0;
             case CRIMSON -> 8.0;
             case STORM -> 5.2;
             case VOID -> 7.45;
@@ -317,9 +320,10 @@ public final class KLUltimates {
             case VENOM -> 6.4 + 0.25;
             case TITAN -> 6.4 + Math.max(3, at.distanceTo(sp.position()) / 4.0) / 20.0;
             case DRAGON -> 7.2 + 0.4;
-            case LUNAR -> 4.6;
+            case LUNAR -> 5.4;
             default -> 6.4;
         };
+        UltSounds.score((ServerLevel) sp.level(), sp.position(), at, t, (int) Math.round(seconds * 20));
         KLNetwork.cine(sp, 0, t == Theme.ATOMIC ? below((ServerLevel) sp.level(), sp.position()) : at, 0, t, (int) Math.round(seconds * 20) + 2);
     }
 
@@ -547,10 +551,7 @@ public final class KLUltimates {
         }
     }
 
-    // ================================================================== GOLDEN: the TikTok ultimate (~26 s)
-    private static final float WALL_R = 30.0F;
-    private static final String LAST = "katanaslendarias_ult_last";
-
+    // ================================================================== CRIMSON: Lua de Sangue
     private static Vec3 home(LivingEntity e) {
         CompoundTag d = e.getPersistentData();
         if (d.contains(HOME + "x")) {
@@ -577,299 +578,6 @@ public final class KLUltimates {
         d.putDouble(HOME + "fz", f.z);
     }
 
-    /** where the swords, the colossi and the meteor land: 12 blocks ahead of where the king rose */
-    private static Vec3 goldenZone(LivingEntity e) {
-        Vec3 p = home(e).add(homeForward(e).scale(12));
-        return e.level() instanceof ServerLevel s ? ground(s, p.x, p.z) : p;
-    }
-
-    private static void launch(ServerLevel level, LivingEntity e, Vec3 from, Vec3 to, double speed, float scale, float dmgMult, float radius) {
-        Vec3 vel = to.subtract(from).normalize().scale(speed);
-        level.addFreshEntity(FallingBladeEntity.create(level, e, Theme.AURUM, from, vel, scale, KLEffects.baseDamage(e) * dmgMult, radius));
-    }
-
-    private static Vec3 rainTarget(ServerLevel level, LivingEntity e, RandomSource r, double spread) {
-        Vec3 zone = goldenZone(e);
-        List<LivingEntity> targets = enemies(e, zone, 30);
-        if (!targets.isEmpty() && r.nextFloat() < 0.6F) {
-            LivingEntity t = targets.get(r.nextInt(targets.size()));
-            return t.position().add(0, t.getBbHeight() * 0.5, 0);
-        }
-        return ground(level, zone.x + (r.nextDouble() - 0.5) * spread, zone.z + (r.nextDouble() - 0.5) * spread);
-    }
-
-    /** 1.5-4.5 s in the video: he rises into the sky in a column of light */
-    public static void aurumRise(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        saveHome(e);
-        fx(level, TINT, e.position(), UP, 0.12F, 0, Theme.AURUM, 60);
-        fx(level, AURA, e.position(), UP, 1.6F, 0, Theme.AURUM, 70);
-        fx(level, RING, e.position().add(0, 0.05, 0), UP, 6.0F, 0, Theme.AURUM, 18);
-        fx(level, PILLAR, e.position(), UP, 12.0F, 1.6F, Theme.AURUM, 80);
-        play(level, e.position(), SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.8F);
-        play(level, e.position(), SoundEvents.ELYTRA_FLYING, 1.2F, 1.3F);
-    }
-
-    /** 5.5 s: the drawn frame flash */
-    public static void aurumLineart(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, TINT, e.position(), UP, 0.85F, 0, WHITE, 3);
-        play(level, e.position(), SoundEvents.TRIDENT_THUNDER.value(), 1.5F, 1.8F);
-    }
-
-    /** 6 s: night falls and the great rune circle opens above him */
-    public static void aurumGate(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, TINT, e.position(), UP, 0.3F, 0, NIGHT, 170);
-        Vec3 c = e.position().add(homeForward(e).scale(4)).add(0, 11, 0);
-        fx(level, GATE, c, e.getEyePosition().subtract(c).normalize(), 14.0F, 0, Theme.AURUM, 400);
-        fx(level, PILLAR, home(e), UP, 90.0F, 0.6F, Theme.AURUM, 400);
-        play(level, e.position(), SoundEvents.BEACON_ACTIVATE, 3.0F, 0.9F);
-        play(level, e.position(), SoundEvents.END_PORTAL_SPAWN, 1.0F, 1.6F);
-    }
-
-    /** 6.5 s: hundreds of portals fill the sky */
-    public static void aurumPortals(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, PORTAL_WALL, home(e), homeForward(e), WALL_R, 0, Theme.AURUM, 390);
-        play(level, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 4.0F, 0.5F);
-        play(level, e.position(), SoundEvents.END_PORTAL_FRAME_FILL, 3.0F, 0.6F);
-    }
-
-    /** 7-15 s: swords pour out of the portals (light at first, then a torrent streaming past him) */
-    public static void aurumRain(LivingEntityPatch<?> patch, int count, boolean torrent) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        RandomSource r = level.random;
-        for (int i = 0; i < count; i++) {
-            Vec3 from = FxShapes.portalPoint(home(e), homeForward(e), WALL_R, r.nextInt(FxShapes.WALL_PORTALS), FxShapes.WALL_PORTALS);
-            launch(level, e, from, rainTarget(level, e, r, 34), 2.6 + r.nextDouble() * 0.7, 1.7F + r.nextFloat() * 0.7F, 0.3F, 1.8F);
-        }
-        if (torrent) {
-            // golden streams rushing past the king
-            Vec3 f = homeForward(e);
-            Vec3 side = new Vec3(-f.z, 0, f.x);
-            for (int i = 0; i < 3; i++) {
-                Vec3 o = e.position().add(side.scale((r.nextDouble() - 0.5) * 8)).add(0, 1 + (r.nextDouble() - 0.3) * 5, 0);
-                fx(level, STREAK, o.subtract(f.scale(14)).add(0, 4, 0), o.add(f.scale(10)).subtract(0, 3, 0), 0.06F, 0, Theme.AURUM, 8);
-            }
-        }
-        if (r.nextInt(2) == 0) {
-            play(level, e.position(), SoundEvents.ARROW_SHOOT, 1.6F, 1.5F + r.nextFloat() * 0.4F);
-        }
-    }
-
-    /** 15.5-17.5 s: white screen, then the glass breaks */
-    public static void aurumWhiteout(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, TINT, e.position(), UP, 0.95F, 0, WHITE, 20);
-        play(level, e.position(), SoundEvents.BEACON_DEACTIVATE, 3.0F, 1.8F);
-    }
-
-    public static void aurumShatter(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, SHATTER, e.position(), UP, 0, 0, Theme.AURUM, 22);
-        fx(level, TINT, e.position(), UP, 0.3F, 0, NIGHT, 160);
-        fx(level, SHAKE, e.position(), UP, 1.6F, 0, Theme.AURUM, 0);
-        play(level, e.position(), SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
-        play(level, e.position(), SoundEvents.GLASS_BREAK, 3.0F, 0.8F);
-    }
-
-    /** 18-21.5 s: giant swords slash diagonally down onto the land, with black/white impact frames */
-    public static void aurumGiants(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        RandomSource r = level.random;
-        Vec3 f = homeForward(e);
-        Vec3 side = new Vec3(-f.z, 0, f.x);
-        for (int i = 0; i < 2; i++) {
-            Vec3 to = rainTarget(level, e, r, 24);
-            Vec3 from = to.add(side.scale((r.nextBoolean() ? 1 : -1) * (18 + r.nextDouble() * 10))).add(f.scale(-8)).add(0, 34, 0);
-            launch(level, e, from, to, 2.4, 9.0F + r.nextFloat() * 3, 1.2F, 4.5F);
-        }
-        play(level, e.position(), SoundEvents.WITHER_SHOOT, 2.0F, 0.7F);
-    }
-
-    public static void aurumImpactFrame(LivingEntityPatch<?> patch, boolean black) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, TINT, e.position(), UP, 0.9F, 0, black ? BLACK : WHITE, 2);
-        fx(level, SHAKE, e.position(), UP, 1.2F, 0, Theme.AURUM, 0);
-    }
-
-    /** 22-24 s: under the rune circle, a curtain of swords falls straight down */
-    public static void aurumCurtain(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        RandomSource r = level.random;
-        Vec3 zone = goldenZone(e);
-        for (int i = 0; i < 10; i++) {
-            Vec3 to = ground(level, zone.x + (r.nextDouble() - 0.5) * 34, zone.z + (r.nextDouble() - 0.5) * 34);
-            Vec3 from = to.add((r.nextDouble() - 0.5) * 2, 30 + r.nextDouble() * 6, (r.nextDouble() - 0.5) * 2);
-            launch(level, e, from, to, 3.0, 1.6F + r.nextFloat() * 0.5F, 0.3F, 1.8F);
-        }
-        play(level, zone, SoundEvents.ARROW_SHOOT, 1.6F, 1.8F);
-    }
-
-    /** 25-28 s: the golden vortex coils into a glowing lens */
-    public static void aurumVortex(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 c = goldenZone(e).add(0, 12, 0);
-        fx(level, SPIRAL, c, UP, 14.0F, 0, Theme.AURUM, 46);
-        fx(level, LIGHTNING, c.add(10, 6, -4), c.add(16, -8, 2), 0, 0, Theme.AURUM, 6);
-        play(level, c, SoundEvents.ELYTRA_FLYING, 3.0F, 0.8F);
-    }
-
-    public static void aurumLens(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 c = goldenZone(e).add(0, 12, 0);
-        fx(level, SUN, c, Vec3.ZERO, 1.8F, 0, Theme.AURUM, 30);
-        fx(level, RING, c, e.getEyePosition().subtract(c), 10.0F, 0, Theme.AURUM, 18);
-        fx(level, RING, c, e.getEyePosition().subtract(c), 6.0F, 0, Theme.AURUM, 12);
-        play(level, c, SoundEvents.BEACON_ACTIVATE, 3.0F, 1.4F);
-    }
-
-    /** 29.5-37 s: three colossal swords descend slowly and plunge into the land */
-    public static void aurumColossi(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 z = goldenZone(e);
-        Vec3 f = homeForward(e);
-        Vec3 side = new Vec3(-f.z, 0, f.x);
-        Vec3[] spots = {z.add(f.scale(4)), z.add(side.scale(9)), z.add(side.scale(-9))};
-        for (int i = 0; i < 3; i++) {
-            Vec3 from = spots[i].add(0, 66 + i * 3, 0);
-            launch(level, e, from, spots[i], 1.35, 32.0F, 2.5F, 8.0F);
-            fx(level, RING, from.subtract(0, 10, 0), UP, 12.0F, 0, Theme.AURUM, 40);
-        }
-        play(level, e.position(), SoundEvents.WITHER_SPAWN, 1.2F, 1.5F);
-    }
-
-    /** 41-48 s: he ignites */
-    public static void aurumIgnite(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        fx(level, AURA, e.position(), UP, 1.4F, 0, FIRE, 34);
-        fx(level, SUN, e.position().add(0, 1.1, 0), Vec3.ZERO, 1.5F, 0, FIRE, 32);
-        fx(level, SPARKS, e.position().add(0, 1, 0), UP, 40, 0.6F, FIRE, 20);
-        fx(level, TINT, e.position(), UP, 0.3F, 0, FIRE, 40);
-        play(level, e.position(), SoundEvents.BLAZE_SHOOT, 3.0F, 0.5F);
-        play(level, e.position(), SoundEvents.FIRECHARGE_USE, 3.0F, 0.6F);
-        e.getPersistentData().putDouble(LAST + "x", e.getX());
-        e.getPersistentData().putDouble(LAST + "y", e.getY());
-        e.getPersistentData().putDouble(LAST + "z", e.getZ());
-    }
-
-    /** 48.5-54 s: he dives as a meteor, leaving a trail of fire */
-    public static void aurumMeteorTrail(LivingEntityPatch<?> patch) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        CompoundTag d = e.getPersistentData();
-        Vec3 last = new Vec3(d.getDouble(LAST + "x"), d.getDouble(LAST + "y"), d.getDouble(LAST + "z")).add(0, 1, 0);
-        Vec3 now = e.position().add(0, 1, 0);
-        fx(level, STREAK, last, now, 0.5F, 0, FIRE, 16);
-        fx(level, SUN, now, Vec3.ZERO, 1.6F, 0, FIRE, 5);
-        d.putDouble(LAST + "x", e.getX());
-        d.putDouble(LAST + "y", e.getY());
-        d.putDouble(LAST + "z", e.getZ());
-        play(level, now, SoundEvents.FIRECHARGE_USE, 1.5F, 0.5F);
-    }
-
-    /** 54-70 s: impact, the explosion dome, a pillar of fire and rings of flame */
-    public static void aurumNuke(LivingEntityPatch<?> patch) {
-        KLNewUlts.devastate(patch, Theme.AURUM, 10, 3.0F, 0, true);
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 z = e.position();
-        fx(level, TINT, z, UP, 0.95F, 0, WHITE, 3);
-        fx(level, DOME, z, UP, 34.0F, 0, FIRE, 44);
-        fx(level, DOME, z, UP, 18.0F, 0, Theme.AURUM, 26);
-        fx(level, PILLAR, z, UP, 110.0F, 9.0F, FIRE, 80);
-        fx(level, RING, z.add(0, 0.3, 0), UP, 46.0F, 0, FIRE, 36);
-        fx(level, SPARKS, z.add(0, 1, 0), UP, 140, 1.9F, FIRE, 30);
-        fx(level, FLASH, z, UP, 1.0F, 0, FIRE, 0);
-        fx(level, SHAKE, z, UP, 4.5F, 0, FIRE, 0);
-        blast(e, z, 20, 4.5F, 1.8);
-        play(level, z, SoundEvents.GENERIC_EXPLODE.value(), 5.0F, 0.4F);
-        play(level, z, SoundEvents.DRAGON_FIREBALL_EXPLODE, 5.0F, 0.5F);
-        play(level, z, SoundEvents.TRIDENT_THUNDER.value(), 5.0F, 0.6F);
-    }
-
-    public static void aurumAftershock(LivingEntityPatch<?> patch, int wave) {
-        LivingEntity e = patch.getOriginal();
-        ServerLevel level = server(e);
-        if (level == null) {
-            return;
-        }
-        Vec3 z = e.position();
-        if (wave == 0) {
-            fx(level, TINT, z, UP, 0.42F, 0, FIRE, 70);
-        }
-        fx(level, RING, z.add(0, 0.2 + wave * 0.4, 0), UP, 22.0F + wave * 8, 0, FIRE, 26);
-        fx(level, RING, z.add(0, 6 + wave * 3, 0), UP, 10.0F + wave * 3, 0, Theme.AURUM, 20);
-        fx(level, SPARKS, z.add(0, 4, 0), UP, 50, 1.2F, FIRE, 22);
-        fx(level, SHAKE, z, UP, 2.0F - wave * 0.4F, 0, FIRE, 0);
-        blast(e, z, 14, 1.0F, 0.8);
-        play(level, z, SoundEvents.GENERIC_EXPLODE.value(), 3.0F, 0.6F + wave * 0.1F);
-    }
-
-    // ================================================================== CRIMSON: Lua de Sangue
 
     public static void crimsonMoon(LivingEntityPatch<?> patch) {
         LivingEntity e = patch.getOriginal();

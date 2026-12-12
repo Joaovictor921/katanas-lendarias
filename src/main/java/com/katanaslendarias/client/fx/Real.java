@@ -137,7 +137,9 @@ public final class Real {
             case 20 -> new Style(rgb(0.85, 1, 0.5), rgb(0.4, 0.6, 0.15), rgb(0.16, 0.17, 0.08), rgb(0.5, 0.52, 0.32), rgb(0.45, 0.4, 0.26));
             case 22 -> new Style(rgb(1, 0.85, 1), rgb(0.75, 0.45, 1), rgb(0.32, 0.22, 0.42), rgb(0.86, 0.76, 0.94), rgb(0.75, 0.66, 0.82));
             case 23 -> new Style(rgb(0.8, 1, 0.35), rgb(0.35, 0.65, 0.05), rgb(0.07, 0.1, 0.02), rgb(0.36, 0.45, 0.16), rgb(0.4, 0.42, 0.24));
-            case 24 -> new Style(rgb(1, 0.82, 0.5), rgb(0.95, 0.36, 0.08), rgb(0.15, 0.14, 0.14), rgb(0.74, 0.71, 0.68), rgb(0.64, 0.6, 0.55));
+            // moon: dust and stone, white-blue where it burns
+            case 24 -> new Style(rgb(0.93, 0.96, 1), rgb(0.6, 0.7, 0.95), rgb(0.26, 0.27, 0.31), rgb(0.86, 0.87, 0.92), rgb(0.72, 0.72, 0.75));
+            case 25 -> new Style(rgb(1, 0.82, 0.5), rgb(0.95, 0.36, 0.08), rgb(0.15, 0.14, 0.14), rgb(0.74, 0.71, 0.68), rgb(0.64, 0.6, 0.55));
             default -> new Style(rgb(1, 0.78, 0.36), rgb(0.95, 0.3, 0.05), rgb(0.1, 0.09, 0.085), rgb(0.5, 0.46, 0.42), dust);
         };
     }
@@ -191,6 +193,16 @@ public final class Real {
             }
             if (OBJS.get(i) instanceof RealFx.Wave w) {
                 return w.crest(w.age + partial);
+            }
+        }
+        return null;
+    }
+
+    /** the sun of the golden katana, or null */
+    static Vec3 sun(float partial) {
+        for (Obj o : OBJS) {
+            if (o instanceof RealFx.Sol s) {
+                return s.centre(s.age + partial);
             }
         }
         return null;

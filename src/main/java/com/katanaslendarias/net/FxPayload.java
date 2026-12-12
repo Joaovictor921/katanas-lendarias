@@ -49,6 +49,8 @@ public record FxPayload(int kind, Vec3 pos, Vec3 vec, float a, float b, int them
     public static final int SHELL = 29;
     /** the ground torn loose and floating: a=radius, b=height; it crashes down at the end of its life */
     public static final int UPHEAVAL = 30;
+    /** a sun: pos=where it is born, vec=where it falls, a=full radius, b=fraction of its life at which it lets go */
+    public static final int SOL = 31;
 
     public static final Type<FxPayload> TYPE = new Type<>(KatanasLendarias.id("fx"));
 

@@ -199,14 +199,14 @@ public final class KLEffects {
             fx(level, PILLAR, at, UP, 18.0F, 1.6F, t, 14);
             fx(level, SPARKS, at.add(0, 0.5, 0), UP, 40, 1.1F, t, 20);
             fx(level, SHAKE, at, UP, 2.2F, 0, t, 0);
-            fx(level, FLASH, at, UP, 0.55F, 0, t, 0);
+            fx(level, FLASH, at, UP, scale > 20 ? 0.4F : 0.12F, 0, t, 0);
             play(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2.5F, 0.7F);
-            play(level, at, SoundEvents.TRIDENT_THUNDER.value(), 2.0F, 1.3F);
+            play(level, at, com.katanaslendarias.registry.KLSounds.SWORD_GIANT.get(), scale > 20 ? 7.0F : 4.0F, scale > 20 ? 0.75F : 1.0F);
         } else {
             fx(level, HIT, at.add(0, 0.3, 0), UP, 0.8F, 0, t, 7);
             fx(level, RING, at.add(0, 0.08, 0), UP, 1.4F, 0, t, 8);
             if (level.random.nextInt(3) == 0) {
-                play(level, at, SoundEvents.TRIDENT_HIT, 0.6F, 1.4F + level.random.nextFloat() * 0.4F);
+                play(level, at, com.katanaslendarias.registry.KLSounds.SWORD_HIT.get(), 1.2F, 0.9F + level.random.nextFloat() * 0.5F);
             }
         }
     }

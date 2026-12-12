@@ -12,7 +12,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class NightSky {
     /** ticks for the night to fall, and to go away */
-    private static final int DUSK = 16, DAWN = 45;
+    static final int DUSK = 22;
+    private static final int DAWN = 45;
     private static final long DAY = 24000;
 
     private static ClientLevel world;
@@ -89,6 +90,13 @@ public final class NightSky {
         return active() && age >= DUSK;
     }
 
+    private static final net.minecraft.resources.ResourceLocation EMPTY = com.katanaslendarias.KatanasLendarias.id("textures/fx/no_moon.png");
+
+    /** the place of the fallen moon stays empty until the day comes back */
+    public static net.minecraft.resources.ResourceLocation skyTexture(net.minecraft.resources.ResourceLocation t) {
+        return detached() && age < life + DAWN / 2 && t.getPath().endsWith("moon_phases.png") ? EMPTY : t;
+    }
+
     static void tick() {
         if (!active()) {
             age = -1;
@@ -108,7 +116,11 @@ public final class NightSky {
         k = k * k * (3 - 2 * k);
         long t = from + (long) ((target - from) * (double) k) + age;
         long clock = Math.floorMod(t, DAY);
-        // phase 0 is the full moon, phase 4 the invisible new moon
+        if (age > DUSK + 12 && age <= life) {
+            // shader packs outline even a new moon: the empty one waits on the other side of the sky, behind the camera
+            clock = Math.floorMod(36000 - clock, DAY);
+        }
+        // phase 0 is the full moon; phase 4, the new moon, also keeps shader packs from drawing one
         return k > 0.02F ? clock + (detached() && age < life + DAWN / 2 ? 4 : 8) * DAY : t;
     }
 }

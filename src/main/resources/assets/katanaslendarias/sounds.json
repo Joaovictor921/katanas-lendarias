@@ -294,5 +294,200 @@
     "name": "katanaslendarias:bloom"
    }
   ]
+ },
+ "sword_hit": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sword_hit",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sword_hit1"
+   },
+   {
+    "name": "katanaslendarias:sword_hit2"
+   },
+   {
+    "name": "katanaslendarias:sword_hit3"
+   }
+  ]
+ },
+ "sword_giant": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sword_giant",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sword_giant",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "sword_rain": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sword_rain",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sword_rain",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "sun_rise": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sun_rise",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sun_rise",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "sun_roar": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sun_roar",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sun_roar",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "sun_fall": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.sun_fall",
+  "sounds": [
+   {
+    "name": "katanaslendarias:sun_fall",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "nova": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.nova",
+  "sounds": [
+   {
+    "name": "katanaslendarias:nova",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "moon_rise": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.moon_rise",
+  "sounds": [
+   {
+    "name": "katanaslendarias:moon_rise",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "moon_hit": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.moon_hit",
+  "sounds": [
+   {
+    "name": "katanaslendarias:moon_hit",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "quake": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.quake",
+  "sounds": [
+   {
+    "name": "katanaslendarias:quake",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "firestorm": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.firestorm",
+  "sounds": [
+   {
+    "name": "katanaslendarias:firestorm",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "blizzard": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.blizzard",
+  "sounds": [
+   {
+    "name": "katanaslendarias:blizzard",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "electric": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.electric",
+  "sounds": [
+   {
+    "name": "katanaslendarias:electric",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "dread": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.dread",
+  "sounds": [
+   {
+    "name": "katanaslendarias:dread",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "forest": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.forest",
+  "sounds": [
+   {
+    "name": "katanaslendarias:forest",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "crystal": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.crystal",
+  "sounds": [
+   {
+    "name": "katanaslendarias:crystal",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "venom": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.venom",
+  "sounds": [
+   {
+    "name": "katanaslendarias:venom",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "riser": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.riser",
+  "sounds": [
+   {
+    "name": "katanaslendarias:riser",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "cut_giant": {
+  "category": "player",
+  "subtitle": "subtitles.katanaslendarias.cut_giant",
+  "sounds": [
+   {
+    "name": "katanaslendarias:cut_giant",
+    "attenuation_distance": 96
+   }
+  ]
  }
 }

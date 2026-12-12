@@ -293,6 +293,23 @@ public final class ArmorPowers {
     }
 
     /** the shell takes most of every blow and gives part of it back */
+    /** every samurai piece stops a share of the blow, also where the armour points of the game have reached their limit */
+    @SubscribeEvent
+    public static void plates(LivingIncomingDamageEvent event) {
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        float stopped = 0;
+        for (net.minecraft.world.item.ItemStack s : event.getEntity().getArmorSlots()) {
+            if (s.getItem() instanceof com.katanaslendarias.item.SamuraiArmorItem a) {
+                stopped += com.katanaslendarias.item.SamuraiArmorItem.guard(a.set().tier);
+            }
+        }
+        if (stopped > 0) {
+            event.setAmount(event.getAmount() * (1 - stopped));
+        }
+    }
+
     @SubscribeEvent
     public static void shield(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.getPersistentData().getLong(GUARD) <= p.level().getGameTime()

@@ -38,14 +38,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** The other powers of the armours: dashes, volleys, storms, illusions, going back in time... */
 @EventBusSubscriber(modid = KatanasLendarias.MODID)
 final class ArmorArts {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final String VEIL = "katanaslendarias_veil", DECOY = "katanaslendarias_decoy", IFRAME = "katanaslendarias_iframe", SAFEFALL = "katanaslendarias_nofall";
+    private static final String DECOY = "katanaslendarias_decoy", IFRAME = "katanaslendarias_iframe", SAFEFALL = "katanaslendarias_nofall";
 
     private ArmorArts() {
     }
@@ -116,12 +115,9 @@ final class ArmorArts {
             fx(level, RING, c.add(0, 0.1, 0), UP, 4.5F, 0, Theme.SILENT, 14);
             KLNetwork.fx(level, GHOST, c, UP, p.getId(), ArmorSet.KIRI.ordinal(), Theme.SILENT, 24);
             sound(level, c, KLSounds.BLINK.get(), 1.0F, 0.6F);
-            p.getPersistentData().putLong(VEIL, level.getGameTime() + 120);
+            Veil.hide(p, 120);
             p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 120, 0, false, false, true));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 1, false, false));
-            for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(c, c).inflate(24), m -> m.getTarget() == p)) {
-                m.setTarget(null);
-            }
         });
         return true;
     }
@@ -130,18 +126,11 @@ final class ArmorArts {
     @SubscribeEvent
     public static void ambush(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer p && event.getEntity() != p && p.hasEffect(MobEffects.INVISIBILITY)
-            && p.getPersistentData().getLong(VEIL) > p.level().getGameTime() && ArmorSet.worn(p) == ArmorSet.KIRI) {
+            && Veil.hidden(p) && ArmorSet.worn(p) == ArmorSet.KIRI) {
             event.setAmount(event.getAmount() * 1.5F);
-            p.getPersistentData().remove(VEIL);
+            Veil.show(p);
             p.removeEffect(MobEffects.INVISIBILITY);
             KLNetwork.fx(p.serverLevel(), GHOST, p.position(), Vec3.ZERO, -1, ArmorSet.KIRI.ordinal(), Theme.SILENT, 14);
-        }
-    }
-
-    @SubscribeEvent
-    public static void hidden(LivingChangeTargetEvent event) {
-        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer p && p.getPersistentData().getLong(VEIL) > p.level().getGameTime()) {
-            event.setCanceled(true);
         }
     }
 
@@ -315,7 +304,7 @@ final class ArmorArts {
                 copies.add(s);
             }
             sound(level, p.position(), KLSounds.BLINK.get(), 1.2F, 1.15F);
-            p.getPersistentData().putLong(VEIL, level.getGameTime() + 80);
+            Veil.hide(p, 80);
             for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(20), m -> m.getTarget() == p)) {
                 ArmorStand s = copies.get(level.random.nextInt(copies.size()));
                 m.setTarget(null);

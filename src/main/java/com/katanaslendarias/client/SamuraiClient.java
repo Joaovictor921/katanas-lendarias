@@ -148,10 +148,11 @@ public final class SamuraiClient {
         }
 
         private static boolean veiled(net.minecraft.world.entity.Entity e) {
-            return e instanceof AbstractClientPlayer p && p.isInvisible() && ArmorSet.worn(p) == ArmorSet.KIRI;
+            return e instanceof AbstractClientPlayer p && p.isInvisible()
+                && (ArmorSet.worn(p) == ArmorSet.KIRI || p.getMainHandItem().getItem() instanceof KatanaItem k && k.theme() == Theme.SHADOW);
         }
 
-        /** the mist armour hides everything: body, armour, scabbard and blade */
+        /** the mist armour and the shadow katana hide everything: body, armour, scabbard and blade */
         @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
         public static void hide(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
             if (veiled(event.getEntity())) {

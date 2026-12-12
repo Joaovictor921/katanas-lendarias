@@ -26,7 +26,7 @@ public final class KLArmor {
     public static final Map<ArmorSet, Map<ArmorItem.Type, DeferredItem<SamuraiArmorItem>>> PIECES = new EnumMap<>(ArmorSet.class);
     private static final ArmorItem.Type[] TYPES = {ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS};
     /** defense of helmet, chestplate, leggings, boots by stars */
-    private static final int[][] DEFENSE = {{3, 8, 6, 3}, {4, 9, 7, 4}, {5, 10, 8, 5}};
+    private static final int[][] DEFENSE = {{4, 9, 7, 4}, {5, 10, 8, 5}, {5, 11, 9, 5}};
 
     static {
         for (ArmorSet set : ArmorSet.values()) {
@@ -38,7 +38,7 @@ public final class KLArmor {
                 }
                 defense.put(ArmorItem.Type.BODY, 11);
                 return new ArmorMaterial(defense, 14 + t * 4, SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(t == 1 ? Items.DIAMOND : Items.NETHERITE_INGOT),
-                    List.of(new ArmorMaterial.Layer(KatanasLendarias.id(set.id()))), 1.5F + t, t == 1 ? 0.0F : 0.05F * t);
+                    List.of(new ArmorMaterial.Layer(KatanasLendarias.id(set.id()))), 2.0F + t, 0.05F * t);
             });
             Map<ArmorItem.Type, DeferredItem<SamuraiArmorItem>> pieces = new EnumMap<>(ArmorItem.Type.class);
             for (ArmorItem.Type type : TYPES) {

@@ -151,7 +151,14 @@ double ring = idxOf(k) * Math.PI / 4 + 0.4;
                 at(base + 13, () -> cmd("spreadplayers ~ ~ 0 10 false @s"));
             }
             final String item = k.contains("#") ? k.substring(0, k.indexOf('#')) : k;
+            final String[] times = System.getProperty("kl.times", "").split(",");
+            final int no = idx - 1;
             at(base, () -> {
+                if (!times[0].isEmpty()) {
+                    // the sky moves like in a normal world
+                    cmd("time set " + times[no % times.length]);
+                    cmd("gamerule doDaylightCycle true");
+                }
                 cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + item);
                 cmd("tp @s ~ ~ ~ 0 0");
                 cmd("clear @s minecraft:written_book");
@@ -436,6 +443,72 @@ double ring = idxOf(k) * Math.PI / 4 + 0.4;
         t += 160;
         for (String set : sets) {
             final int b = t;
+            if (set.equals("veil")) {
+                at(b, () -> {
+                    arena();
+                    wear("kiri");
+                    cmd("time set 18000");
+                    cmd("gamerule doMobLoot false");
+                    cmd("difficulty hard");
+                });
+                at(b + 10, () -> {
+                    for (String m : new String[] {"zombie ^ ^ ^8", "skeleton ^5 ^ ^9", "spider ^-5 ^ ^9", "piglin_brute ^3 ^ ^10 {IsImmuneToZombification:1b}", "vindicator ^-3 ^ ^10", "warden ^ ^ ^14", "creeper ^7 ^ ^7"}) {
+                        cmd("summon " + m);
+                    }
+                    server(sp -> {
+                        for (String c : new String[] {"com.vanguard.entity.midas.MidasBoss", "com.vanguard.entity.fallen.FallenMage"}) {
+                            try {
+                                for (var m : Class.forName(c).getMethods()) {
+                                    if (m.getName().equals("spawn")) {
+                                        m.invoke(null, sp.serverLevel(), sp.blockPosition().offset(0, 0, 9), 18, true);
+                                    }
+                                }
+                            } catch (ReflectiveOperationException e) {
+                                KatanasLendarias.LOGGER.error("KLTEST no boss {}", c, e);
+                            }
+                        }
+                        sp.server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.warden.Warden.class, sp.getBoundingBox().inflate(40)).forEach(w -> w.increaseAngerAt(sp, 120, false));
+                    });
+                });
+                at(b + 130, () -> power(1));
+                for (int k = 40; k < 330; k += 10) {
+                    final int n = k;
+                    at(b + k, () -> server(sp -> {
+                        StringBuilder o = new StringBuilder();
+                        for (var m : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(60))) {
+                            if (m.getTarget() == sp) {
+                                o.append(m.getType().toShortString()).append(' ');
+                            }
+                        }
+                        KatanasLendarias.LOGGER.info("KLTEST veil t{} hidden={} hp={} armor={} targets: {}", n, com.katanaslendarias.combat.Veil.hidden(sp), sp.getHealth(), sp.getArmorValue(), o);
+                    }));
+                }
+                at(b + 160, () -> shot("veil_on"));
+                t = b + 340;
+                continue;
+            }
+            if (set.equals("stats")) {
+                for (String st : new String[] {"storm", "crimson", "aurum", "dragon"}) {
+                    at(t, () -> cmd("item replace entity @s weapon.mainhand with katanaslendarias:" + st + "_katana"));
+                    at(t + 8, () -> server(sp -> KatanasLendarias.LOGGER.info("KLTEST {} damage={}", st, sp.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE))));
+                    t += 10;
+                }
+                at(t, () -> cmd("effect clear @s minecraft:resistance"));
+                for (String st : new String[] {"tsubame", "oni", "shogun"}) {
+                    at(t, () -> wear(st));
+                    at(t + 12, () -> server(sp -> {
+                        for (float q : new float[] {10, 30}) {
+                            sp.setHealth(20);
+                            sp.invulnerableTime = 0;
+                            sp.hurt(sp.damageSources().mobAttack(new net.minecraft.world.entity.monster.Zombie(sp.serverLevel())), q);
+                            KatanasLendarias.LOGGER.info("KLTEST {} blow {} lost {} armor={}", st, q, 20 - sp.getHealth(), sp.getArmorValue());
+                        }
+                        sp.setHealth(20);
+                    }));
+                    t += 20;
+                }
+                continue;
+            }
             if (set.equals("katana")) {
                 at(b, () -> camera(CameraType.THIRD_PERSON_FRONT));
                 at(b + 20, () -> shot("k_00_sheathed_front"));
@@ -529,7 +602,10 @@ double ring = idxOf(k) * Math.PI / 4 + 0.4;
         tick++;
         if (com.katanaslendarias.client.fx.CineCamera.active()) {
             int[] c = com.katanaslendarias.client.fx.CineCamera.clock();
-            int f = c[1];
+            int f = c[1], every = Integer.getInteger("kl.film", 0);
+            if (every > 0 && c[0] % every == 0) {
+                shot(current + "_f" + String.format("%03d", c[0]));
+            }
             if (c[2] < 0 && (c[0] == 12 || c[0] == f * 35 / 100 || c[0] == f * 55 / 100 || c[0] == f * 80 / 100 || c[0] == f - 8)
                 || c[2] == 2 || c[2] == 12 || c[2] == 32 || c[2] == 60 || c[2] == 95) {
                 KatanasLendarias.LOGGER.info("KLTEST {} fps={} film={}/{}", current, mc.getFps(), c[0], c[2]);

@@ -62,7 +62,7 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> STORM_FLURRY;
     public static AnimationManager.AnimationAccessor<AttackAnimation> VOID_ECLIPSE;
 
-    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_AURUM;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_SUN;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_CRIMSON;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_STORM;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ULT_VOID;
@@ -290,43 +290,8 @@ public final class KLAnimations {
                     at(1.79F, KLEffects::voidPull),
                     at(2.06F, KLEffects::voidCollapse)));
         // ------------------------------------------------------------ ULTIMATES
-        List<AnimationEvent<?, ?>> ua = new ArrayList<>();
-        ua.add(at(0.10F, KLUltimates::aurumRise));
-        ua.add(at(3.00F, KLUltimates::aurumLineart));
-        ua.add(at(3.20F, KLUltimates::aurumGate));
-        ua.add(at(3.60F, KLUltimates::aurumPortals));
-        for (float t = 4.5F; t < 7.5F; t += 0.25F) {
-            ua.add(at(t, p -> KLUltimates.aurumRain(p, 4, false)));
-        }
-        for (float t = 7.5F; t < 12.0F; t += 0.1F) {
-            ua.add(at(t, p -> KLUltimates.aurumRain(p, 6, true)));
-        }
-        ua.add(at(12.0F, KLUltimates::aurumWhiteout));
-        ua.add(at(13.1F, KLUltimates::aurumShatter));
-        for (float t = 13.4F; t <= 14.61F; t += 0.2F) {
-            ua.add(at(t, KLUltimates::aurumGiants));
-        }
-        boolean black = true;
-        for (float t = 14.0F; t <= 14.61F; t += 0.15F) {
-            final boolean b = black;
-            ua.add(at(t, p -> KLUltimates.aurumImpactFrame(p, b)));
-            black = !black;
-        }
-        for (float t = 15.0F; t <= 16.41F; t += 0.1F) {
-            ua.add(at(t, KLUltimates::aurumCurtain));
-        }
-        ua.add(at(16.5F, KLUltimates::aurumVortex));
-        ua.add(at(17.6F, KLUltimates::aurumLens));
-        ua.add(at(18.0F, KLUltimates::aurumColossi));
-        ua.add(at(21.0F, KLUltimates::aurumIgnite));
-        for (float t = 22.1F; t <= 22.95F; t += 0.1F) {
-            ua.add(at(t, KLUltimates::aurumMeteorTrail));
-        }
-        ua.add(at(23.0F, KLUltimates::aurumNuke));
-        ua.add(at(23.6F, p -> KLUltimates.aurumAftershock(p, 0)));
-        ua.add(at(24.3F, p -> KLUltimates.aurumAftershock(p, 1)));
-        ua.add(at(25.0F, p -> KLUltimates.aurumAftershock(p, 2)));
-        ULT_AURUM = ult(builder, "biped/skill/ult_aurum", root, 22.5F, 23.1F, 26.0F, 26.5F, true, ua);
+        // the scene itself runs on its own clock, see KLSun
+        ULT_SUN = ult(builder, "biped/skill/ult_sun", root, 14.9F, 15.0F, 15.2F, 15.6F, true, new ArrayList<>());
 
         List<AnimationEvent<?, ?>> uc = new ArrayList<>();
         uc.add(at(0.05F, KLUltimates::crimsonMoon));
@@ -439,7 +404,7 @@ public final class KLAnimations {
         ULT_DRAGON = ult(builder, "biped/skill/ult_dragon", root, 7.0F, 7.2F, 9.6F, 10.0F, true, sig(com.katanaslendarias.item.Theme.DRAGON, 16, 0.38F, 7.2F));
         ULT_CRYSTAL = ult(builder, "biped/skill/ult_crystal", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.CRYSTAL, 12, 0.45F, 6.4F));
         ULT_VENOM = ult(builder, "biped/skill/ult_venom", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.VENOM, 14, 0.38F, 6.4F));
-        ULT_LUNAR = ult(builder, "biped/skill/ult_lunar", root, 4.4F, 4.6F, 7.2F, 7.6F, false, sig(com.katanaslendarias.item.Theme.LUNAR, 8, 0.45F, 4.6F));
+        ULT_LUNAR = ult(builder, "biped/skill/ult_lunar", root, 5.2F, 5.4F, 7.3F, 7.6F, false, sig(com.katanaslendarias.item.Theme.LUNAR, 10, 0.45F, 5.4F));
 
         // one innate per newer katana: (theme, clip copy, antic, pre-delay, contact, recovery, joint, collider)
         Object[][] innate = {

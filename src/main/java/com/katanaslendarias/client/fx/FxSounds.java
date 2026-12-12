@@ -60,6 +60,8 @@ final class FxSounds {
                 }
             }
             case GATE -> at(p.pos(), KLSounds.GATE, a > 3 ? 2.0F : 0.8F, a > 3 ? 0.85F : 1.15F, 8);
+            case SOL -> {
+            }
             case PORTAL_WALL -> at(p.pos(), KLSounds.GATE, 4, 0.6F, 20);
             case LIGHTNING -> at(p.vec(), KLSounds.THUNDER, 1.5F, 1.15F, 5);
             case BLACK_HOLE -> at(p.pos(), KLSounds.BLACKHOLE, a >= 1.5F ? 3 : 1.2F, a >= 1.5F ? 0.85F : 1.25F, 20);

@@ -166,23 +166,29 @@ public final class CineCamera {
         switch (theme) {
             case LUNAR -> {
                 // from the ground, looking up past the caster: the day goes out and the moon of the game is there
-                shot(0, 26, (u, t) -> {
+                SHOTS.add(new Shot(0, 34, (u, t) -> {
                     Vec3 m = NightSky.direction().multiply(1, 0, 1).normalize();
                     return eye(mc, t).subtract(m.scale(1.9 - 0.3 * u)).add(new Vec3(-m.z, 0, m.x).scale(0.75)).add(0, -1.35, 0);
                 }, (u, t) -> {
                     return eye(mc, t).add(NightSky.direction().scale(5 + 25 * u));
-                }, 82, 56);
-                free(26, 47, (u, t) -> {
-                    double r = Real.trackedRadius();
-                    return body(t).add(side.scale(r * (2.9 - 0.5 * u))).add(dir.scale(-r * (1.5 - 1.1 * u))).add(0, r * (0.55 + 0.3 * u), 0);
-                }, (u, t) -> body(t).add(0, -Real.trackedRadius() * 0.35, 0), 60, 52, 1);
-                // high above the target, on the far side: the moon grows over the land
-                free(47, f - 14, (u, t) -> {
-                    Vec3 m = body(t).subtract(target).multiply(1, 0, 1);
-                    m = m.lengthSqr() < 1 ? dir.scale(-1) : m.normalize();
-                    return target.subtract(m.scale(46 + 6 * u)).add(side.scale(10)).add(0, 46 - 16 * u, 0);
-                }, (u, t) -> target.add(0, 6, 0).lerp(body(t), 0.30 + 0.25 * u), 88, 76, 0);
-                shot(f - 14, f + 40, (u, t) -> around(152, 62, 5), (u, t) -> body(t), 78, 70);
+                }, 82, 56, 0, false, true));
+                // from the threatened ground: trees against a moon that is far too big
+                shot(34, f * 0.58, (u, t) -> {
+                    Vec3 m = lunar(t);
+                    return target.subtract(m.scale(30 - 5 * u)).add(new Vec3(-m.z, 0, m.x).scale(7 - 14 * u)).add(0, 2.6, 0);
+                }, (u, t) -> {
+                    Vec3 m = lunar(t), from = target.subtract(m.scale(28)).add(0, 2.6, 0), low = target.add(0, 7, 0).subtract(from).normalize();
+                    return from.add(low.lerp(body(t).subtract(from).normalize(), 0.6).scale(60));
+                }, 84, 78);
+                // from the side and above: how small the land is under it
+                free(f * 0.58, f * 0.83, (u, t) -> {
+                    Vec3 m = lunar(t);
+                    return target.add(new Vec3(-m.z, 0, m.x).scale(92 - 14 * u)).subtract(m.scale(16)).add(0, 44 - 12 * u, 0);
+                }, (u, t) -> target.add(0, 4, 0).lerp(body(t), 0.36 + 0.08 * u), 82, 74, 0);
+                shot(f * 0.83, f + 40, (u, t) -> {
+                    Vec3 m = lunar(t);
+                    return target.subtract(m.scale(44 + 4 * u)).add(new Vec3(-m.z, 0, m.x).scale(10)).add(0, 6, 0);
+                }, (u, t) -> target.add(0, 10, 0).lerp(body(t), 0.7), 88, 80);
             }
             case INFERNO -> {
                 shot(h, f * 0.55, (u, t) -> around(60 + 30 * u, 24, 3), (u, t) -> target.add(0, 9 - 4 * u, 0), 72, 64);
@@ -232,12 +238,28 @@ public final class CineCamera {
                 shot(h, f * 0.55, (u, t) -> around(120 + 40 * u, 25, 5), (u, t) -> target.add(0, 7, 0), 72, 64);
                 shot(f * 0.55, f + 40, (u, t) -> around(215 + 25 * u, 23, 15), (u, t) -> target.add(0, 4, 0), 68, 60);
             }
-            case AURUM, PURPLE, ATOMIC -> {
+            case AURUM -> {
+                // the king under his gate, with the first swords passing over the lens
+                shot(h, 48, (u, t) -> eye(mc, t).add(dir.scale(11 - 2 * u)).add(side.scale(6 - 9 * u)).add(0, -2.6 + 0.8 * u, 0), (u, t) -> eye(mc, t).add(0, 2.2, 0), 80, 70);
+                // riding with the swords to the target
+                free(48, 80, (u, t) -> eye(mc, t).add(dir.scale(4)).add(side.scale(3)).add(0, 2.5, 0).lerp(target.subtract(dir.scale(25)).add(side.scale(-6)).add(0, 17, 0), u), (u, t) -> target.add(0, 5, 0), 70, 84, 0);
+                // under the rain, a spark becoming a sun
+                shot(80, 116, (u, t) -> around(150 - 62 * u, 24, 2.4), (u, t) -> target.add(0, 13 + 9 * u, 0), 92, 84);
+                // giants and colossi
+                free(116, 160, (u, t) -> around(40 + 95 * u, 56 - 8 * u, 26 - 12 * u), (u, t) -> target.add(0, 21 + 4 * u, 0), 84, 80, 0);
+                shot(160, 204, (u, t) -> around(215 + 50 * u, 35, 9), (u, t) -> target.add(0, 26, 0), 96, 88);
+                // it falls
+                free(204, f + 40, (u, t) -> around(118 + 26 * u, 62 - 10 * u, 13), (u, t) -> {
+                    Vec3 sun = Real.sun(t);
+                    return target.add(0, 5, 0).lerp(sun == null ? target : sun, 0.6);
+                }, 74, 68, 0);
+            }
+            case PURPLE, ATOMIC -> {
                 int n = Math.max(2, f / 76);
                 double step = (f - h) / n;
                 for (int i = 0; i < n; i++) {
                     final int k = i;
-                    double a0 = theme == Theme.AURUM ? new double[] {158, -14, 186, 150, -6, 178, 165}[i % 7] : 150 + i * 97;
+                    double a0 = 150 + i * 97;
                     shot(h + step * i, h + step * (i + 1) + (i == n - 1 ? 60 : 0), (u, t) -> {
                         double a = Math.toRadians(a0 + 26 * u), r = k % 2 == 0 ? 15 + 3 * u : 34 - 5 * u;
                         Vec3 o = eye(mc, t);
@@ -250,6 +272,12 @@ public final class CineCamera {
                 shot(f * 0.6, f + 40, (u, t) -> around(230 + 25 * u, 24, 14), at, 66, 58);
             }
         }
+    }
+
+    /** flat direction from the target to the falling moon */
+    private static Vec3 lunar(float t) {
+        Vec3 m = NightSky.direction().multiply(1, 0, 1);
+        return m.lengthSqr() < 1.0E-3 ? dir.scale(-1) : m.normalize();
     }
 
     private static int dragonId = -1;
@@ -273,7 +301,7 @@ public final class CineCamera {
         target = at;
         impactAt = age;
         int tier = theme.tier();
-        impactLife = tier == 3 ? 104 : tier == 2 ? 66 : 44;
+        impactLife = tier == 3 ? 92 : tier == 2 ? 66 : 44;
         double reach = mc.options.getEffectiveRenderDistance() * 16 * 0.72;
         double far = Math.min(Math.max(17, radius * (tier == 2 ? 3.0 : 2.35) + 10), Math.max(48, reach)), cloud = tier == 3 ? radius * 1.1 : radius * 0.6;
         SHOTS.clear();
@@ -285,7 +313,7 @@ public final class CineCamera {
             shot(age, cut, (u, t) -> around(118, far * 0.8, far * 0.09 + 3), (u, t) -> c.add(0, radius * 0.25, 0), 80, 74);
             shot(cut, age + 400, (u, t) -> {
                 double k = Math.min(1, (age + t - cut) / 80.0);
-                return around(68 + 16 * k, far * (0.92 + 0.12 * k), far * (0.2 + 0.1 * k) + 4);
+                return around(68 + 44 * k, far * (0.92 + 0.12 * k), far * (0.2 + 0.1 * k) + 4);
             }, (u, t) -> c.add(0, 2 + cloud * Mth.clamp((age + t - cut) / 70.0, 0.3, 1), 0), 78, 78);
         } else {
             shot(age, age + 400, (u, t) -> {

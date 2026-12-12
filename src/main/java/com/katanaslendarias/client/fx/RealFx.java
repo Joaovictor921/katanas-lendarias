@@ -46,7 +46,7 @@ final class RealFx {
             this.radius = radius;
             this.travel = Math.max(1, this.life * Math.min(1, travelFraction));
             this.hero = this.to != null && kind != Kind.ORB && radius >= 3;
-            this.style = Real.style(kind == Kind.MOON || kind == Kind.METEOR ? 24 : palette);
+            this.style = Real.style(kind == Kind.MOON ? 24 : kind == Kind.METEOR ? 25 : palette);
             this.tint = kind == Kind.ORB ? Fx.PALETTE[Math.floorMod(palette, Fx.PALETTE.length)][1] : kind == Kind.BLOODMOON ? rgb(1, 0.2, 0.15) : rgb(1, 1, 1);
             this.fx = seeds(rnd, kind == Kind.MOON ? 620 : kind == Kind.ORB ? 46 : radius > 3 ? 280 : 70);
         }
@@ -59,8 +59,13 @@ final class RealFx {
             if (this.to == null) {
                 return this.pos;
             }
+            if (this.kind == Kind.MOON) {
+                // it leaves the sky when the night has fallen and grows evenly in the eye, from a disc to the whole sky
+                double k = Mth.clamp((age - NightSky.DUSK) / (this.travel - NightSky.DUSK), 0, 1), q = Math.exp(-1.7);
+                return this.to.add(this.pos.subtract(this.to).scale((Math.exp(-1.7 * k) - q) / (1 - q)));
+            }
             double k = Mth.clamp(age / this.travel, 0, 1);
-            return this.pos.add(this.to.subtract(this.pos).scale(Math.pow(k, this.kind == Kind.MOON ? 2.1 : 1.35)));
+            return this.pos.add(this.to.subtract(this.pos).scale(Math.pow(k, 1.35)));
         }
 
         boolean gone(float age) {
@@ -125,15 +130,16 @@ final class RealFx {
             }
             // re-entry: plasma builds on the leading face and streams back into a burning smoke tail
             double k = Mth.clamp(age / this.travel, 0, 1);
-            float burn = this.kind == Kind.ROCK ? 0.25F : this.kind == Kind.MOON ? sat((k - 0.34) / 0.3) : 1;
+            float burn = this.kind == Kind.ROCK ? 0.25F : this.kind == Kind.MOON ? sat((k - 0.55) / 0.4) : 1;
             if (burn <= 0) {
                 return;
             }
             Vec3 dir = this.to.subtract(this.pos).normalize();
             Vec3 s1 = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), s2 = dir.cross(s1);
-            double tail = this.kind == Kind.MOON ? 5.5 : 9;
+            double tail = this.kind == Kind.MOON ? 3.2 : 9;
             for (float[] f : this.fx) {
-                double ph = (f[3] + age * 0.045) % 1.0, th = ph * 2.2, along, rad;
+                // around the moon only the rim burns: its face stays in sight
+                double ph = (f[3] + age * 0.045) % 1.0, th = (this.kind == Kind.MOON ? 0.36 + ph * 0.64 : ph) * 2.2, along, rad;
                 if (th < 1) {
                     along = Math.cos(th * Math.PI / 2) * 1.04;
                     rad = Math.sin(th * Math.PI / 2) * 1.06;
@@ -145,7 +151,74 @@ final class RealFx {
                 Vec3 at = p.add(dir.scale(along * this.radius)).add(s1.scale(Math.cos(f[0]) * rad * this.radius)).add(s2.scale(Math.sin(f[0]) * rad * this.radius));
                 float heat = (float) (1.08 - ph * 1.25) * (0.75F + 0.25F * burn) * (this.kind == Kind.ROCK ? 0.3F : 1);
                 float a = (float) ((th < 1 ? 0.5 : 0.62) * (1 - ph * ph * ph)) * burn * (this.kind == Kind.ROCK ? 1.6F : 1);
+                if (this.kind == Kind.MOON) {
+                    float cold = (float) Math.max(0, 0.7 - ph * 0.9);
+                    c.hot(at.x, at.y, at.z, this.radius * (0.13 + ph * 0.42) * f[6], f[4] + age * 0.02F, (int) f[5], cold, this.style, 0.5F + 0.4F * f[2], a * 0.42F);
+                    continue;
+                }
                 c.hot(at.x, at.y, at.z, this.radius * (0.3 + ph * 0.75) * f[6], f[4] + age * 0.02F, (int) f[5], Math.max(0, heat), this.style, 0.35F + 0.5F * f[2], Math.min(a, 0.7F));
+            }
+        }
+    }
+
+    // ================================================================== the sun of the golden katana
+    static final class Sol extends Obj {
+        final Vec3 to;
+        final float radius, fall;
+        final float[][] fx;
+
+        Sol(Vec3 pos, Vec3 to, float radius, float fall, int life) {
+            super(pos, life);
+            this.to = to;
+            this.radius = radius;
+            this.fall = fall * life;
+            this.fx = seeds(rnd, 520);
+        }
+
+        Vec3 centre(float age) {
+            double k = Mth.clamp((age - this.fall) / Math.max(1, this.life - this.fall), 0, 1);
+            return this.pos.add(this.to.subtract(this.pos).scale(k * k * (0.55 + 0.45 * k)));
+        }
+
+        float size(float age) {
+            float k = sat(age / (this.fall * 0.92));
+            return this.radius * (0.06F + 0.94F * (float) Math.pow(k, 0.8)) * (1 + 0.018F * Mth.sin(age * 0.5F));
+        }
+
+        @Override
+        void solid(Ctx c) {
+            float age = t(c), r = size(age);
+            Vec3 p = centre(age).subtract(c.cam);
+            ball(c, PLASMA, p, r * 0.97, 40, 80, age * 0.012F, null, 1, rgb(1, 0.66, 0.2), 1, 0, false);
+            ball(c, PLASMA, p, r, 40, 80, -age * 0.019F, null, 1, rgb(1, 0.78, 0.36), 0.85F, 1, true);
+        }
+
+        @Override
+        void volume(Ctx c) {
+            float age = t(c), r = size(age), in = sat(age / 10F), drop = sat((age - this.fall) / Math.max(1, this.life - this.fall));
+            Vec3 p = centre(age);
+            for (int i = 0; i < this.fx.length; i++) {
+                float[] f = this.fx[i];
+                double y = Mth.clamp(f[7] * 0.5, -1, 1), q = Math.sqrt(1 - y * y), ph = (f[3] + age * (0.012 + 0.012 * f[2])) % 1.0;
+                Vec3 n = new Vec3(Math.cos(f[0] + age * 0.01) * q, y, Math.sin(f[0] + age * 0.01) * q);
+                if (i < 300) {
+                    // corona licking off the surface; it trails behind when the sun falls
+                    double d = r * (1.0 + ph * 0.42);
+                    c.hot(p.x + n.x * d, p.y + n.y * d + drop * ph * r * 2.2, p.z + n.z * d, r * (0.16 + 0.2 * ph) * f[6], f[4] + age * 0.03F, (int) f[5], (float) (0.98 - ph * 0.6), Real.style(0), 0.6F,
+                        (float) (0.42 * Math.sin(Math.PI * Math.min(1, ph + 0.08))) * in);
+                } else if (i < 450) {
+                    // prominences: arcs of plasma rising and falling back
+                    int arc = i % 10;
+                    double az = arc * 0.628 + 0.4 * Math.sin(arc * 7.1), tilt = Math.sin(arc * 3.7) * 1.1, u = ((i / 10) / 15.0 + age * 0.016) % 1.0, h = 0.35 + 0.25 * Math.sin(arc * 5.3 + age * 0.05);
+                    Vec3 a = new Vec3(Math.cos(az) * Math.cos(tilt), Math.sin(tilt), Math.sin(az) * Math.cos(tilt)), b = new Vec3(-Math.sin(az), 0, Math.cos(az));
+                    Vec3 at = a.scale(Math.cos((u - 0.5) * 0.9)).add(b.scale(Math.sin((u - 0.5) * 0.9))).normalize().scale(r * (1 + h * Math.sin(Math.PI * u)));
+                    c.hot(p.x + at.x, p.y + at.y, p.z + at.z, r * 0.11 * f[6], f[4], (int) f[5], 0.7F, Real.style(0), 0.6F, 0.6F * in);
+                } else {
+                    // embers and heat pouring down on the land
+                    double fall = ph * (p.y - this.to.y);
+                    c.hot(p.x + n.x * r * (0.7 + ph), p.y - r * 0.6 - fall, p.z + n.z * r * (0.7 + ph), r * 0.06 * f[6], f[4] + age * 0.05F, (int) f[5], (float) (0.85 - ph * 0.5), Real.style(0), 0.6F,
+                        (float) (0.5 * (1 - ph)) * in);
+                }
             }
         }
     }
@@ -173,8 +246,8 @@ final class RealFx {
             this.stem = seeds(rnd, tier == 3 ? 300 : 0);
             this.surge = seeds(rnd, tier == 3 ? 460 : tier == 2 ? 190 : r > 2 ? 34 : 16);
             this.burst = seeds(rnd, tier == 3 ? 260 : tier == 2 ? 340 : r > 2 ? 56 : 26);
-            this.burning = palette == 6 || palette == 11 || palette == 21 || palette == 24 || palette == 9;
-            this.rockTint = palette == 10 ? rgb(1.1, 1.3, 1.6) : palette == 22 ? rgb(1.2, 0.8, 1.6) : palette == 17 ? rgb(0.7, 0.9, 1.1) : rgb(1.2, 1.15, 1.05);
+            this.burning = palette == 6 || palette == 11 || palette == 21 || palette == 9 || palette == 0;
+            this.rockTint = palette == 24 ? rgb(1.75, 1.75, 1.85) : palette == 10 ? rgb(1.1, 1.3, 1.6) : palette == 22 ? rgb(1.2, 0.8, 1.6) : palette == 17 ? rgb(0.7, 0.9, 1.1) : rgb(1.2, 1.15, 1.05);
             this.rocks = new double[tier == 3 ? 46 : tier == 2 ? 26 : r > 2 ? 7 : 0][];
             for (int i = 0; i < this.rocks.length; i++) {
                 double a = rnd.nextDouble() * Math.PI * 2, v = Math.sqrt(r) * (3.2 + rnd.nextDouble() * 4.2), el = 0.65 + rnd.nextDouble() * 0.7;

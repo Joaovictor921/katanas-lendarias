@@ -67,6 +67,8 @@ neoForge {
                 gameDirectory = project.file('run_march')
             }
             systemProperty 'kl.photo', project.hasProperty('photo') ? 'true' : 'false'
+            systemProperty 'kl.film', project.findProperty('film') ?: '0'
+            systemProperty 'kl.times', project.findProperty('times') ?: ''
             systemProperty 'kl.sets', project.findProperty('sets') ?: ''
             systemProperty 'kl.dimension', project.findProperty('dimension') ?: ''
             systemProperty 'kl.katanas', project.findProperty('katanas') ?: 'lunar'

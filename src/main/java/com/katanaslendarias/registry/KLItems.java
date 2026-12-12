@@ -82,7 +82,8 @@ public final class KLItems {
 
     private static DeferredItem<KatanaItem> katana(String name, Theme theme, int damage, float speed) {
         return ITEMS.register(name, () -> new KatanaItem(theme, new Item.Properties()
-            .attributes(SwordItem.createAttributes(KatanaItem.LEGENDARY, damage, speed))
+            // more stars, more bite: +5, +7 and +10
+            .attributes(SwordItem.createAttributes(KatanaItem.LEGENDARY, damage + (theme.tier() == 3 ? 10 : theme.tier() == 2 ? 7 : 5), speed))
             .rarity(Rarity.EPIC)
             .fireResistant()));
     }

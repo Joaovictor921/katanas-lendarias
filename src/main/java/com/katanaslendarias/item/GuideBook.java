@@ -122,7 +122,7 @@ public final class GuideBook {
             String key = "armor.katanaslendarias." + a.id(), stars = a.tier == 1 ? "§2★" : a.tier == 2 ? "§6★★" : "§5★★★";
             MutableComponent page = Component.empty().append(Component.translatable(key).withStyle(st -> st.withBold(true))).append(t("\n" + stars + "§r\n"));
             for (int i = 0; i < a.powers(); i++) {
-                page.append(t("§2" + "ZHJI".charAt(i) + "§r ")).append(Component.translatable(key + ".power" + i)).append(t(" §8" + String.format(java.util.Locale.ROOT, "%.1f", a.cooldown[i] / 20.0F).replace(".0", "") + "s§r\n"));
+                page.append(Component.keybind("key.katanaslendarias.armor_" + (char) ('a' + i)).withStyle(net.minecraft.ChatFormatting.DARK_GREEN)).append(t(" ")).append(Component.translatable(key + ".power" + i)).append(t(" §8" + String.format(java.util.Locale.ROOT, "%.1f", a.cooldown[i] / 20.0F).replace(".0", "") + "s§r\n"));
             }
             page.append(t("\n"));
             int n = a.ordinal();

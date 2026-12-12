@@ -790,6 +790,7 @@ public final class KLPowers {
     /** N: vanish into the shadows; enemies around go blind */
     private static void shadowCloak(ServerPlayer p, ServerLevel level) {
         play(p, KLAnimations.CUT2);
+        Veil.hide(p, 100);
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100, 0, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 2, false, false));
         fx(level, DOME, p.position(), UP, 5.0F, 0, Theme.SHADOW, 14);

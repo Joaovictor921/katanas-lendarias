@@ -691,7 +691,7 @@ public abstract class Fx {
         void add(BufferBuilder b, Vec3 cam, float partial, Vec3 up, Vec3 left) {
             float age = this.age + partial;
             float fade = Mth.clamp((this.life - age) / 10F, 0, 1);
-            for (int i = 0; i < WALL_PORTALS; i++) {
+            for (int i = 0; i < WALL_PORTALS; i += 3) {
                 float born = i / (float) WALL_PORTALS * 22F;
                 float k = Mth.clamp((age - born) / 5F, 0, 1);
                 if (k <= 0) {
@@ -702,7 +702,7 @@ public abstract class Fx {
                 Vec3 u = perp(n);
                 Vec3 w = n.cross(u).normalize();
                 Vec3 c = p.subtract(cam);
-                float r = 1.4F * ease(k);
+                float r = 1.9F * ease(k);
                 float a = fade * k;
                 if (CineCamera.active()) {
                     // seen from the side the rows of portals pile up their light into solid white

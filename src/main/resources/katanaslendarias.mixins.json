@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.katanaslendarias.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin", "ClientTimeMixin", "GameRendererMixin", "GodWandStageMixin"],
+  "mixins": ["UnseenMixin", "UnheardMixin", "WardenMixin", "VanguardBossMixin"],
+  "client": ["MoonlessSkyMixin", "CameraMixin", "ClientTimeMixin", "GameRendererMixin", "GodWandStageMixin"],
   "injectors": {"defaultRequire": 1}
 }

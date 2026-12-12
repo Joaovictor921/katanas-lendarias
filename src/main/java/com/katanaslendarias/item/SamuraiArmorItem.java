@@ -22,6 +22,11 @@ public class SamuraiArmorItem extends ArmorItem {
         this.set = set;
     }
 
+    /** share of every blow that one piece stops, on top of the normal armour points */
+    public static float guard(int tier) {
+        return tier == 3 ? 0.09F : tier == 2 ? 0.065F : 0.045F;
+    }
+
     public ArmorSet set() {
         return this.set;
     }
@@ -37,6 +42,7 @@ public class SamuraiArmorItem extends ArmorItem {
         ChatFormatting star = this.set.tier == 1 ? ChatFormatting.GREEN : this.set.tier == 2 ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE;
         tooltip.add(Component.literal("★".repeat(this.set.tier) + " ").withStyle(star).append(Component.translatable(key).withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.translatable("katanaslendarias.tooltip.set").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("katanaslendarias.tooltip.guard", String.format(java.util.Locale.ROOT, "%.1f", guard(this.set.tier) * 100).replace(".0", "")).withStyle(ChatFormatting.BLUE));
         tooltip.add(Component.translatable("katanaslendarias.tooltip.passive").withStyle(ChatFormatting.BLUE).append(Component.translatable(key + ".passive")));
         for (int i = 0; i < this.set.powers(); i++) {
             tooltip.add(Component.literal("[").append(Component.keybind("key.katanaslendarias.armor_" + (char) ('a' + i))).append("] ").withStyle(ChatFormatting.YELLOW)

@@ -37,10 +37,10 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = KatanasLendarias.MODID, value = Dist.CLIENT)
 public final class KLHud {
     private static final String CAT = "key.categories.katanaslendarias";
-    public static final KeyMapping DASH = new KeyMapping("key.katanaslendarias.dash", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CAT);
-    public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
-    public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
-    public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
+    public static final KeyMapping DASH = new KeyMapping("key.katanaslendarias.dash", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CAT);
+    public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
+    public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
+    public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
     /** powers of the armour, in order */
     public static final KeyMapping[] ARMOR = {armorKey("a", GLFW.GLFW_KEY_Z), armorKey("b", GLFW.GLFW_KEY_H), armorKey("c", GLFW.GLFW_KEY_J), armorKey("d", GLFW.GLFW_KEY_I)};
     private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent", "gravity", "terra", "dominion", "wind", "tide", "titan", "shadow", "nature", "dragon", "crystal", "venom", "lunar"};
@@ -59,7 +59,7 @@ public final class KLHud {
     }
 
     private static KeyMapping armorKey(String id, int key) {
-        return new KeyMapping("key.katanaslendarias.armor_" + id, InputConstants.Type.KEYSYM, key, CAT);
+        return new KeyMapping("key.katanaslendarias.armor_" + id, net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, key, CAT);
     }
 
     public static void sync(float c, int aim) {
