@@ -62,6 +62,12 @@ neoForge {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'Novo mundo'
             systemProperty 'katanaslendarias.autotest', 'true'
+            // -Pmarch: local copy of a real modpack (Sodium, Iris + shaders, God Wand, Vanguard) in run_march
+            if (project.hasProperty('march')) {
+                gameDirectory = project.file('run_march')
+            }
+            systemProperty 'kl.dimension', project.findProperty('dimension') ?: ''
+            systemProperty 'kl.katanas', project.findProperty('katanas') ?: 'lunar'
         }
 
         server {
@@ -138,9 +144,14 @@ dependencies {
     implementation files("libs/epicfight.jar")
     // optional: God Wand (MIT API) powers some ultimates when installed
     compileOnly files("libs/godwand.jar")
-    localRuntime files("libs/godwand.jar")
+    // dev only: ./gradlew runTestClient -PnoGodWand tests the katanas' own ultimates
+    if (!project.hasProperty("noGodWand") && !project.hasProperty("march")) {
+        localRuntime files("libs/godwand.jar")
+    }
     // dev only: test side by side with Vanguard
-    localRuntime files("libs/vanguard.jar")
+    if (!project.hasProperty("march")) {
+        localRuntime files("libs/vanguard.jar")
+    }
 
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")

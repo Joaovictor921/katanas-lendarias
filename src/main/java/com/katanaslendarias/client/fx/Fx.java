@@ -704,6 +704,11 @@ public abstract class Fx {
                 Vec3 c = p.subtract(cam);
                 float r = 1.4F * ease(k);
                 float a = fade * k;
+                if (CineCamera.active()) {
+                    // seen from the side the rows of portals pile up their light into solid white
+                    double facing = Math.abs(n.dot(c.normalize()));
+                    a *= (float) (0.05 + 0.4 * facing * facing * facing);
+                }
                 disc(b, c, u, w, r * 1.3, this.core, 0.95F * a, 12);
                 ring(b, c, u, w, r * 1.45, 0.12, this.halo, this.mid, a, 16);
                 float rip = ((age * 0.07F) + i * 0.173F) % 1F;

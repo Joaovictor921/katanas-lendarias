@@ -139,5 +139,6 @@
   "skill.katanaslendarias.venom_fangs": "Venom Fangs",
   "skill.katanaslendarias.venom_fangs.tooltip": "A double bite that leaves a heavy poison.",
   "skill.katanaslendarias.crescent_wave": "Crescent Wave",
-  "skill.katanaslendarias.crescent_wave.tooltip": "A wave of crescent moons runs forward and lifts enemies."
+  "skill.katanaslendarias.crescent_wave.tooltip": "A wave of crescent moons runs forward and lifts enemies.",
+  "hud.katanaslendarias.cine_skip": "%s: skip the scene"
 }

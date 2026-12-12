@@ -33,6 +33,14 @@ public record FxPayload(int kind, Vec3 pos, Vec3 vec, float a, float b, int them
     public static final int WAVE = 21;
     /** tornado funnel: pos=base, a=height, b=top radius */
     public static final int TORNADO = 22;
+    /** realistic explosion: a=radius, b=tier (3 = mushroom cloud) */
+    public static final int BLAST = 23;
+    /** mist on the ground or, above 12 blocks, storm clouds: a=radius, b=height */
+    public static final int MIST = 24;
+    /** three giant serpents around pos */
+    public static final int HYDRA = 25;
+    /** film camera, only sent to the caster: b=stage 0 start / 1 impact / 2 end, a=impact radius, theme=ordinal, life=ticks to the impact */
+    public static final int CINE = 26;
 
     public static final Type<FxPayload> TYPE = new Type<>(KatanasLendarias.id("fx"));
 

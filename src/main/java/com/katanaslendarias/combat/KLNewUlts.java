@@ -66,6 +66,22 @@ public final class KLNewUlts {
         return level.getEntitiesOfClass(FallingBlockEntity.class, new AABB(c, c).inflate(r));
     }
 
+    /** the moment an ultimate lands: crater by stars, realistic explosion, damage over the whole crater, wide shot of the film camera */
+    static void cataclysm(ServerLevel level, LivingEntity e, Vec3 at, Theme t) {
+        Vec3 c = KLUltimates.below(level, at);
+        double r = KLTerrain.impactRadius(t);
+        int tier = t.tier();
+        KLTerrain.impact(level, c, t);
+        fx(level, BLAST, c, UP, (float) (tier == 1 ? 8.5 : tier == 2 ? r * 1.15 : r), tier, t, 0);
+        for (LivingEntity x : around(e, c, r * 1.25 + 2)) {
+            double k = Math.min(1, x.position().distanceTo(c) / (r * 1.25 + 2));
+            KLEffects.hurt(e, x, dmg(e, (float) ((tier + 2) * (1 - 0.6 * k))));
+            Vec3 out = x.position().subtract(c);
+            push(x, (out.lengthSqr() < 0.01 ? UP : out.normalize()).scale(0.8 + 0.6 * tier * (1 - k)).add(0, 0.5 + 0.2 * tier, 0));
+        }
+        KLUltimates.filmImpact(e, c, (float) r, t);
+    }
+
     // ------------------------------------------------------------------ dispatch
 
     public static void start(LivingEntityPatch<?> patch, Theme t) {
@@ -75,11 +91,12 @@ public final class KLNewUlts {
             return;
         }
         Vec3 c = KLUltimates.focus(e);
+        KLUltimates.withGodWand(patch, t, false);
         switch (t) {
             case WIND -> {
                 fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
                 fx(level, AURA, e.position(), UP, 1.4F, 0, t, 140);
-                fx(level, TORNADO, c, Vec3.ZERO, 46.0F, 15.0F, t, 140);
+                fx(level, TORNADO, c, Vec3.ZERO, 46.0F, 15.0F, t, 136);
                 sound(level, c, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3.0F, 0.4F);
             }
             case TIDE -> {
@@ -88,19 +105,20 @@ public final class KLNewUlts {
                 Vec3 dir = new Vec3(c.x - e.getX(), 0, c.z - e.getZ());
                 dir = dir.lengthSqr() < 1.0E-4 ? KLEffects.forward(e) : dir.normalize();
                 Vec3 from = KLUltimates.ground(level, e.getX() - dir.x * 4, e.getZ() - dir.z * 4);
-                fx(level, WAVE, from, c.add(dir.scale(8)), 16.0F, 11.0F, t, 100);
+                fx(level, WAVE, from, c.add(dir.scale(8)), 24.0F, 15.0F, t, 122);
                 sound(level, e.position(), SoundEvents.CONDUIT_ACTIVATE, 3.0F, 0.6F);
                 sound(level, e.position(), SoundEvents.ELDER_GUARDIAN_CURSE, 1.5F, 0.4F);
             }
             case GRAVITY -> {
                 fxp(level, TINT, e.position(), UP, 0.45F, 0, KLUltimates.NIGHT, 170);
-                fx(level, BLACK_HOLE, c.add(0, 4, 0), Vec3.ZERO, 2.0F, 0, t, 130);
+                fx(level, BLACK_HOLE, c.add(0, 5, 0), Vec3.ZERO, 1.6F, 4.4F, t, 124);
                 sound(level, c, SoundEvents.PORTAL_TRIGGER, 3.0F, 0.4F);
             }
             case TERRA -> {
                 fx(level, SHAKE, c, UP, 1.5F, 0, t, 0);
                 fx(level, RING, c.add(0, 0.2, 0), UP, 10.0F, 0, t, 30);
                 sound(level, c, SoundEvents.WARDEN_DIG, 3.0F, 0.5F);
+                fx(level, MIST, c, UP, 16.0F, 5.0F, t, 130);
             }
             case DOMINION -> {
                 List<Integer> ids = new ArrayList<>();
@@ -124,6 +142,7 @@ public final class KLNewUlts {
                 fxp(level, TINT, e.position(), UP, 0.75F, 0, KLUltimates.BLACK, 160);
                 e.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 160, 0, false, false));
                 sound(level, e.position(), SoundEvents.WARDEN_EMERGE, 3.0F, 1.2F);
+                fx(level, MIST, c, UP, 16.0F, 5.0F, t, 140);
             }
             case NATURE -> {
                 fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
@@ -133,27 +152,31 @@ public final class KLNewUlts {
                     fx(level, PILLAR, at.add(0, -1, 0), UP, 6.0F, 0.6F, t, 30);
                 }
                 sound(level, c, SoundEvents.ROOTED_DIRT_BREAK, 3.0F, 0.5F);
+                fx(level, MIST, c, UP, 16.0F, 3.5F, t, 130);
             }
             case CRYSTAL -> {
                 fx(level, TINT, e.position(), UP, 0.25F, 0, t, 170);
                 fx(level, RING, c.add(0, 0.2, 0), UP, 12.0F, 0, t, 30);
                 sound(level, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 4.0F, 0.5F);
+                fx(level, MIST, c, UP, 14.0F, 3.0F, t, 130);
             }
             case VENOM -> {
                 fx(level, TINT, e.position(), UP, 0.3F, 0, t, 170);
-                fx(level, AURA, c, UP, 3.0F, 0, t, 140);
+                fx(level, MIST, c, UP, 15.0F, 3.5F, t, 150);
+                fx(level, HYDRA, c, UP, 0, 0, t, 136);
                 sound(level, c, SoundEvents.SLIME_SQUISH, 3.0F, 0.4F);
             }
             case LUNAR -> {
-                fxp(level, TINT, e.position(), UP, 0.55F, 0, KLUltimates.NIGHT, 190);
+                fxp(level, TINT, e.position(), UP, 0.4F, 0, KLUltimates.NIGHT, 84);
                 // the moon itself falls from the sky onto the target (reaches it at the finale)
-                fx(level, MOON, c.add(0, 110, 0), c.add(0, 6, 0), 16.0F, 0.88F, t, 166);
+                fx(level, MOON, c.add(60, 230, -40), c.add(0, 8, 0), 20.0F, 0.98F, t, 88);
                 sound(level, c, SoundEvents.BEACON_ACTIVATE, 4.0F, 0.4F);
             }
             case DRAGON -> {
                 fxp(level, TINT, e.position(), UP, 0.35F, 0, KLUltimates.FIRE, 190);
                 fx(level, AURA, e.position(), UP, 1.6F, 0, t, 170);
                 KLDragon.summon(level, e, c, 200);
+                fx(level, MIST, c, UP, 22.0F, 4.0F, t, 170);
                 sound(level, e.position(), SoundEvents.ENDER_DRAGON_GROWL, 4.0F, 0.8F);
             }
             default -> {
@@ -193,6 +216,7 @@ public final class KLNewUlts {
             return;
         }
         Vec3 c = KLUltimates.focus(e);
+        KLUltimates.withGodWand(patch, t, true);
         switch (t) {
             case WIND -> windEnd(level, e, c);
             case TIDE -> tideEnd(level, e, c);
@@ -213,7 +237,6 @@ public final class KLNewUlts {
 
     // ================================================================== Typhoon (wind)
     private static void windBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
-        fx(level, SPIRAL, c, UP, 6.0F + i * 0.2F, 0, Theme.WIND, 12);
         KLTerrain.rip(level, c, 12, 6);
         for (FallingBlockEntity fb : debrisNear(level, c, 22)) {
             Vec3 to = new Vec3(c.x - fb.getX(), 0, c.z - fb.getZ());
@@ -244,7 +267,7 @@ public final class KLNewUlts {
         fx(level, DOME, c, UP, 14.0F, 0, Theme.WIND, 26);
         fx(level, RING, c.add(0, 0.3, 0), UP, 22.0F, 0, Theme.WIND, 24);
         fx(level, SHAKE, c, UP, 3.0F, 0, Theme.WIND, 0);
-        KLTerrain.crater(level, c, 7, Theme.WIND);
+        cataclysm(level, e, c, Theme.WIND);
         for (LivingEntity x : around(e, c, 16)) {
             KLEffects.hurt(e, x, dmg(e, 4.0F));
             Vec3 out = x.position().subtract(c).normalize().scale(2.6);
@@ -294,7 +317,7 @@ public final class KLNewUlts {
         fx(level, DOME, c, UP, 12.0F, 0, Theme.TIDE, 26);
         fx(level, SPARKS, c.add(0, 4, 0), UP, 150, 2.0F, Theme.TIDE, 30);
         fx(level, SHAKE, c, UP, 3.0F, 0, Theme.TIDE, 0);
-        KLTerrain.crater(level, c, 8, Theme.TIDE);
+        cataclysm(level, e, c, Theme.TIDE);
         for (LivingEntity x : around(e, c, 13)) {
             KLEffects.hurt(e, x, dmg(e, 4.2F));
             push(x, new Vec3(0, 2.2, 0));
@@ -313,7 +336,6 @@ public final class KLNewUlts {
     // ================================================================== Gravitational Collapse
     private static void gravityBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
         Vec3 hole = c.add(0, 4, 0);
-        fx(level, BLACK_HOLE, hole, Vec3.ZERO, 2.0F + i * 0.45F, 0, Theme.GRAVITY, 12);
         fx(level, RING, hole, UP, 12.0F - i * 0.8F, 0, Theme.GRAVITY, 10);
         KLTerrain.rip(level, c, 12, 4);
         for (FallingBlockEntity fb : debrisNear(level, c, 18)) {
@@ -336,7 +358,7 @@ public final class KLNewUlts {
         fx(level, DOME, hole, UP, 15.0F, 0, Theme.GRAVITY, 26);
         fx(level, SHATTER, c, UP, 1.0F, 0, Theme.GRAVITY, 40);
         fx(level, SHAKE, c, UP, 4.0F, 0, Theme.GRAVITY, 0);
-        KLTerrain.crater(level, c, 10, Theme.GRAVITY);
+        cataclysm(level, e, c, Theme.GRAVITY);
         for (LivingEntity x : around(e, c, 15)) {
             KLEffects.hurt(e, x, dmg(e, 5.0F));
             push(x, hole.subtract(x.position()).normalize().scale(0.8));
@@ -363,7 +385,7 @@ public final class KLNewUlts {
     }
 
     private static void terraEnd(ServerLevel level, LivingEntity e, Vec3 c) {
-        KLTerrain.crater(level, c, 10, Theme.TERRA);
+        cataclysm(level, e, c, Theme.TERRA);
         for (int k = 0; k < 10; k++) {
             double a = k * Math.PI / 5;
             Vec3 at = KLUltimates.ground(level, c.x + Math.cos(a) * 7, c.z + Math.sin(a) * 7);
@@ -439,7 +461,7 @@ public final class KLNewUlts {
         KLPowers.later(level, 9, () -> {
             fx(level, DOME, c, UP, 11.0F, 0, Theme.DOMINION, 24);
             fx(level, SHAKE, c, UP, 3.5F, 0, Theme.DOMINION, 0);
-            KLTerrain.crater(level, c, 8, Theme.DOMINION);
+            cataclysm(level, e, c, Theme.DOMINION);
             for (LivingEntity x : around(e, c, 12)) {
                 KLEffects.hurt(e, x, dmg(e, 4.5F));
                 push(x, x.position().subtract(c).normalize().scale(1.6).add(0, 0.8, 0));
@@ -480,7 +502,7 @@ public final class KLNewUlts {
             fx(level, DOME, c, UP, 15.0F, 0, Theme.TITAN, 28);
             fx(level, SHAKE, c, UP, 5.0F, 0, Theme.TITAN, 0);
             fx(level, SPARKS, c.add(0, 2, 0), UP, 160, 2.2F, Theme.TITAN, 30);
-            KLTerrain.crater(level, c, 11, Theme.TITAN);
+            cataclysm(level, e, c, Theme.TITAN);
             for (LivingEntity x : around(e, c, 15)) {
                 KLEffects.hurt(e, x, dmg(e, 5.5F));
                 push(x, x.position().subtract(c).normalize().scale(2.5).add(0, 1.0, 0));
@@ -519,7 +541,7 @@ public final class KLNewUlts {
         }
         fx(level, DOME, c, UP, 10.0F, 0, Theme.SHADOW, 24);
         fx(level, SHAKE, c, UP, 3.0F, 0, Theme.SHADOW, 0);
-        KLTerrain.crater(level, c, 7, Theme.SHADOW);
+        cataclysm(level, e, c, Theme.SHADOW);
         for (LivingEntity x : around(e, c, 12)) {
             KLEffects.hurt(e, x, dmg(e, 4.8F));
             x.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
@@ -550,7 +572,7 @@ public final class KLNewUlts {
         fx(level, PILLAR, c.add(0, -1, 0), UP, 24.0F, 2.5F, Theme.NATURE, 30);
         fx(level, DOME, c, UP, 11.0F, 0, Theme.NATURE, 24);
         fx(level, SHAKE, c, UP, 3.0F, 0, Theme.NATURE, 0);
-        KLTerrain.crater(level, c, 6, Theme.NATURE);
+        cataclysm(level, e, c, Theme.NATURE);
         growTree(level, BlockPos.containing(c));
         for (LivingEntity x : around(e, c, 12)) {
             KLEffects.hurt(e, x, dmg(e, 4.6F));
@@ -638,7 +660,7 @@ public final class KLNewUlts {
             fx(level, DOME, c, UP, 17.0F, 0, Theme.DRAGON, 30);
             fx(level, RING, c.add(0, 0.3, 0), UP, 26.0F, 0, Theme.DRAGON, 26);
             fx(level, SHAKE, c, UP, 5.0F, 0, Theme.DRAGON, 0);
-            KLTerrain.crater(level, c, 12, Theme.DRAGON);
+            cataclysm(level, e, c, Theme.DRAGON);
             for (LivingEntity x : around(e, c, 18)) {
                 KLEffects.hurt(e, x, dmg(e, 6.0F));
                 x.igniteForSeconds(15);
@@ -672,7 +694,7 @@ public final class KLNewUlts {
         fx(level, DOME, c, UP, 13.0F, 0, Theme.CRYSTAL, 26);
         fx(level, SPARKS, c.add(0, 3, 0), UP, 200, 2.4F, Theme.CRYSTAL, 34);
         fx(level, SHAKE, c, UP, 3.5F, 0, Theme.CRYSTAL, 0);
-        KLTerrain.crater(level, c, 9, Theme.CRYSTAL);
+        cataclysm(level, e, c, Theme.CRYSTAL);
         for (LivingEntity x : around(e, c, 14)) {
             KLEffects.hurt(e, x, dmg(e, 5.0F));
             push(x, x.position().subtract(c).normalize().scale(1.8).add(0, 0.9, 0));
@@ -688,16 +710,10 @@ public final class KLNewUlts {
     }
 
     private static void venomBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
-        for (int k = 0; k < 3; k++) {
-            Vec3 h = head(c, k, i);
-            fx(level, SUN, KLUltimates.ground(level, h.x, h.z), h, 0.9F, 0.5F, Theme.VENOM, 10);
-            fx(level, SUN, h, h, 1.2F, 0, Theme.VENOM, 10);
-        }
         if (i % 3 == 2) {
             int k = (i / 3) % 3;
             Vec3 h = head(c, k, i);
             Vec3 bite = c.add(Math.sin(i) * 1.5, 0.5, Math.cos(i) * 1.5);
-            fx(level, STREAK, h, bite, 1.0F, 0, Theme.VENOM, 8);
             KLPowers.later(level, 4, () -> {
                 fx(level, DOME, bite, UP, 4.0F, 0, Theme.VENOM, 14);
                 KLTerrain.crater(level, bite, 2.5, Theme.VENOM);
@@ -719,7 +735,7 @@ public final class KLNewUlts {
             fx(level, DOME, c, UP, 14.0F, 0, Theme.VENOM, 30);
             fx(level, AURA, c, UP, 6.0F, 0, Theme.VENOM, 100);
             fx(level, SHAKE, c, UP, 3.0F, 0, Theme.VENOM, 0);
-            KLTerrain.crater(level, c, 8, Theme.VENOM);
+            cataclysm(level, e, c, Theme.VENOM);
             for (LivingEntity x : around(e, c, 14)) {
                 KLEffects.hurt(e, x, dmg(e, 4.6F));
                 x.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 3));
@@ -751,19 +767,17 @@ public final class KLNewUlts {
     }
 
     private static void lunarEnd(ServerLevel level, LivingEntity e, Vec3 c) {
-        KLPowers.later(level, 8, () -> {
+        {
             // impact: the moon hits the ground
             fxp(level, FLASH, c, UP, 1.0F, 0, KLUltimates.WHITE, 0);
-            fxp(level, TINT, c, UP, 1.0F, 0, KLUltimates.WHITE, 10);
+            cataclysm(level, e, c, Theme.LUNAR);
+            fxp(level, TINT, c, UP, 1.0F, 0, KLUltimates.WHITE, 3);
             fx(level, DOME, c, UP, 48.0F, 0, Theme.LUNAR, 50);
             fx(level, DOME, c, UP, 28.0F, 0, Theme.LUNAR, 36);
             fx(level, PILLAR, c, UP, 160.0F, 14.0F, Theme.LUNAR, 60);
             fx(level, RING, c.add(0, 0.3, 0), UP, 80.0F, 0, Theme.LUNAR, 45);
-            fx(level, RING, c.add(0, 8, 0), UP, 55.0F, 0, Theme.LUNAR, 40);
             fx(level, SPARKS, c.add(0, 4, 0), UP, 400, 3.5F, Theme.LUNAR, 45);
-            fx(level, SHATTER, c, UP, 1.0F, 0, Theme.LUNAR, 60);
             fx(level, SHAKE, c, UP, 9.0F, 0, Theme.LUNAR, 0);
-            KLTerrain.crater(level, c, 24, Theme.LUNAR);
             for (FallingBlockEntity fb : debrisNear(level, c, 30)) {
                 fb.setNoGravity(false);
                 push2(fb, new Vec3(fb.getX() - c.x, 1.5, fb.getZ() - c.z).normalize().scale(2.2));
@@ -776,13 +790,12 @@ public final class KLNewUlts {
             sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 8.0F, 0.25F);
             sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 8.0F, 0.3F);
             sound(level, c, SoundEvents.LIGHTNING_BOLT_THUNDER, 8.0F, 0.4F);
-        });
+        }
         // shockwaves rolling outwards after the impact
         for (int w = 1; w <= 4; w++) {
             final int ww = w;
-            KLPowers.later(level, 8 + w * 7, () -> {
+            KLPowers.later(level, 3 + w * 6, () -> {
                 fx(level, RING, c.add(0, 0.4, 0), UP, 40.0F + ww * 22.0F, 0, Theme.LUNAR, 30);
-                fx(level, DOME, c, UP, 30.0F + ww * 10.0F, 0, Theme.LUNAR, 20);
                 fx(level, SHAKE, c, UP, 6.0F - ww, 0, Theme.LUNAR, 0);
                 for (LivingEntity x : around(e, c, 36 + ww * 6)) {
                     KLEffects.hurt(e, x, dmg(e, 0.8F));
@@ -804,7 +817,7 @@ public final class KLNewUlts {
         }
         Vec3 c = atCaster ? e.position() : KLUltimates.focus(e);
         Runnable run = () -> {
-            KLTerrain.crater(level, c, r, t);
+            cataclysm(level, e, c, t);
             for (LivingEntity x : around(e, c, r + 3)) {
                 KLEffects.hurt(e, x, dmg(e, mult));
                 push(x, x.position().subtract(c).normalize().scale(1.4).add(0, 0.8, 0));

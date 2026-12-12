@@ -17,6 +17,11 @@ public final class GodWandCompat {
     private GodWandCompat() {
     }
 
+    /** client: lets God Wand draw its effects now (see SkyOrder) */
+    public static void draw(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
+        net.godwand.neoforge.client.GodWandNeoForgeClientMod.GameBusEvents.onRenderLevelStage(e);
+    }
+
     /** God Wand allows one channelled skill per caster. */
     public static boolean busy(ServerPlayer p) {
         return GodWandApi.isEntityCasting(p);

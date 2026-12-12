@@ -81,6 +81,15 @@ public enum Theme {
         return this.ordinal() < 4 ? this.ordinal() : this.ordinal() + 4;
     }
 
+    /** stars of the katana: 1, 2 or 3; decides how much an ultimate destroys */
+    public int tier() {
+        return switch (this) {
+            case STORM, FROST, INFERNO, WIND, TIDE, NATURE, CRYSTAL -> 1;
+            case AURUM, VOID, PURPLE, ATOMIC, GRAVITY, DRAGON, LUNAR -> 3;
+            default -> 2;
+        };
+    }
+
     public static Theme byId(int id) {
         Theme[] v = values();
         return v[Math.floorMod(id, v.length)];

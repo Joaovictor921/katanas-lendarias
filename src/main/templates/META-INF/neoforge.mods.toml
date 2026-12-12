@@ -38,3 +38,6 @@ Katanas lendarias para o Epic Fight: quatro laminas com combos proprios (giro de
     versionRange="[1.8,)"
     ordering="AFTER"
     side="BOTH"
+
+[[mixins]]
+config="katanaslendarias.mixins.json"

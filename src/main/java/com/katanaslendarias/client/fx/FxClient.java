@@ -59,35 +59,67 @@ public final class FxClient {
                 add(new Fx.CutX(p.pos(), p.a(), t, life));
                 add(new Fx.Sparks(p.pos(), 18, 0.6F, t, 14));
             }
-            case FxPayload.RING -> add(new Fx.Ring(p.pos(), p.vec(), p.a(), t, life));
-            case FxPayload.PILLAR -> add(new Fx.Pillar(p.pos(), p.a(), p.b(), t, life));
+            case FxPayload.RING -> {
+                // big shockwaves are dust now (RealFx.Blast), only the small magic rings remain
+                if (p.a() < 17) {
+                    add(new Fx.Ring(p.pos(), p.vec(), p.a(), t, life));
+                }
+            }
+            case FxPayload.PILLAR -> {
+                if (t == 10 || t == 14 || t == 18 || t == 19 || t == 20 || t == 22) {
+                    Real.add(new RealFx.Spike(p.pos(), p.a(), Math.max(0.6, p.b() * 1.25), t, life));
+                } else if (p.b() < 1) {
+                    // the huge light columns of the finales gave way to the realistic explosions
+                    add(new Fx.Pillar(p.pos(), p.a(), p.b(), t, life));
+                }
+            }
             case FxPayload.GATE -> add(new Fx.Gate(p.pos(), p.vec(), p.a(), t, life));
             case FxPayload.STREAK -> add(new Fx.Streak(p.pos(), p.vec(), p.a(), t, life));
             case FxPayload.LIGHTNING -> add(new Fx.Lightning(p.pos(), p.vec(), t, life));
-            case FxPayload.BLACK_HOLE -> add(new Fx.BlackHole(p.pos(), p.a(), t, life));
-            case FxPayload.DOME -> add(new Fx.Dome(p.pos(), p.a(), t, life));
+            case FxPayload.BLACK_HOLE -> Real.add(new RealFx.Hole(p.pos(), p.a(), p.b(), t, life));
+            case FxPayload.DOME -> {
+                if (p.a() < 2) {
+                    add(new Fx.Dome(p.pos(), p.a(), t, life));
+                } else if ((p.a() < 9 || t == 1) && !Real.blastNear(p.pos(), p.a())) {
+                    // the finales' big domes are replaced by the explosion of the crater (BLAST)
+                    Real.add(new RealFx.Blast(p.pos(), p.a() * 0.75, 1, t));
+                }
+            }
             case FxPayload.SPARKS -> add(new Fx.Sparks(p.pos(), (int) p.a(), p.b(), t, life));
             case FxPayload.AURA -> add(new Fx.Aura(p.pos(), p.a(), t, life));
             case FxPayload.PORTAL_WALL -> add(new Fx.PortalWall(p.pos(), p.vec(), p.a(), t, life));
             case FxPayload.SPIRAL -> add(new Fx.Spiral(p.pos(), p.a(), t, life));
             case FxPayload.SHATTER -> {
-                if (mc.player != null && mc.player.position().distanceTo(p.pos()) < 64) {
+                if (mc.player != null && viewer(mc, p.pos()) < 100) {
                     startShatter(life);
                 }
             }
-            case FxPayload.SUN -> add(new Fx.Sun(p.pos(), p.vec(), p.a(), p.b(), t, life));
-            case FxPayload.MOON -> add(new Fx.Moon(p.pos(), p.vec(), p.a(), p.b(), t, life));
-            case FxPayload.WAVE -> add(new Fx.Wave(p.pos(), p.vec(), p.a(), p.b(), t, life));
-            case FxPayload.TORNADO -> add(new Fx.Tornado(p.pos(), p.a(), p.b(), t, life));
+            case FxPayload.SUN -> {
+                if (p.a() < 0.6F) {
+                    add(new Fx.Sun(p.pos(), p.vec(), p.a(), p.b(), t, life));
+                } else {
+                    RealFx.Body.Kind k = t == 1 && p.a() >= 5 ? RealFx.Body.Kind.BLOODMOON : t == 21 ? RealFx.Body.Kind.METEOR
+                        : t == 15 ? RealFx.Body.Kind.ROCK : RealFx.Body.Kind.ORB;
+                    Real.add(new RealFx.Body(k, p.pos(), p.vec(), p.a(), p.b(), t, life));
+                }
+            }
+            case FxPayload.BLAST -> Real.add(new RealFx.Blast(p.pos(), p.a(), (int) p.b(), t));
+            case FxPayload.MIST -> Real.add(new RealFx.Mist(p.pos(), p.a(), p.b(), t, life));
+            case FxPayload.HYDRA -> Real.add(new RealHydra(p.pos(), life));
+            case FxPayload.CINE -> CineCamera.cue(p);
+            case FxPayload.MOON -> Real.add(new RealFx.Body(t == 24 ? RealFx.Body.Kind.MOON : t == 11 ? RealFx.Body.Kind.METEOR : RealFx.Body.Kind.ROCK,
+                p.pos(), p.vec(), p.a(), p.b(), t, life));
+            case FxPayload.WAVE -> Real.add(new RealFx.Wave(p.pos(), p.vec(), p.a(), p.b(), life));
+            case FxPayload.TORNADO -> Real.add(new RealFx.Tornado(p.pos(), p.a(), p.b(), life));
             case FxPayload.TINT -> {
-                if (mc.player != null && mc.player.position().distanceTo(p.pos()) < 64) {
+                if (mc.player != null && viewer(mc, p.pos()) < 100) {
                     tint = p.a();
                     tintTicks = life;
                     tintColor = Fx.PALETTE[Math.floorMod(t, Fx.PALETTE.length)][2];
                 }
             }
             case FxPayload.FLASH -> {
-                if (mc.player != null && mc.player.position().distanceTo(p.pos()) < 48) {
+                if (mc.player != null && viewer(mc, p.pos()) < 90) {
                     float[] c = Fx.PALETTE[Math.floorMod(t, Fx.PALETTE.length)][0];
                     flash = Math.max(flash, p.a());
                     flashColor = c;
@@ -95,13 +127,33 @@ public final class FxClient {
             }
             case FxPayload.SHAKE -> {
                 if (mc.player != null) {
-                    double d = mc.player.position().distanceTo(p.pos());
+                    double d = viewer(mc, p.pos()) * 0.6;
                     shake = Math.max(shake, (float) (p.a() * Mth.clamp(1 - d / 40.0, 0, 1)));
                 }
             }
             default -> {
             }
         }
+    }
+
+    /** distance from the player or from the film camera, whichever is closer */
+    private static double viewer(Minecraft mc, Vec3 p) {
+        return Math.min(mc.player.position().distanceTo(p), mc.gameRenderer.getMainCamera().getPosition().distanceTo(p));
+    }
+
+    static float shake() {
+        return shake;
+    }
+
+    static void kick(float v) {
+        shake = Math.max(shake, v);
+        flash = Math.max(flash, Math.min(1, v * 0.25F));
+        flashColor = new float[] {1, 0.97F, 0.9F};
+    }
+
+    /** the film is over: leftovers on the screen go away */
+    static void refresh() {
+        tintTicks = Math.min(tintTicks, 5);
     }
 
     private static void startShatter(int life) {
@@ -158,12 +210,14 @@ public final class FxClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             ACTIVE.clear();
+            Real.OBJS.clear();
             return;
         }
         if (mc.isPaused()) {
             return;
         }
         ACTIVE.removeIf(fx -> !fx.tick());
+        Real.tick();
         flash *= 0.8F;
         if (shatterAge < shatterLife) {
             shatterAge++;
@@ -178,7 +232,23 @@ public final class FxClient {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) {
+        // Real effects go after the clouds. With a shader pack everything waits for the finished frame: in the middle of it the
+        // pack would relight, fog or drop our geometry, above all in other mods' dimensions (Vanguard's isle, the End, ...).
+        boolean pack = IrisCompat.shaderPackInUse();
+        RenderLevelStageEvent.Stage stage = event.getStage();
+        if (pack && stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+            glow(event);
+            Real.render(event);
+        } else if (!pack && stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            glow(event);
+        } else if (!pack && stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            Real.render(event);
+        }
+    }
+
+    private static void glow(RenderLevelStageEvent event) {
+        if (ACTIVE.isEmpty()) {
             return;
         }
         Camera camera = event.getCamera();
@@ -194,7 +264,7 @@ public final class FxClient {
         if (anyAlpha) {
             BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (Fx fx : ACTIVE) {
-                if (fx.hasAlpha()) {
+                if (fx.hasAlpha() && !hidden(fx)) {
                     fx.alpha(b, cam, partial, up, left);
                 }
             }
@@ -202,9 +272,16 @@ public final class FxClient {
         }
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (Fx fx : ACTIVE) {
-            fx.add(b, cam, partial, up, left);
+            if (!hidden(fx)) {
+                fx.add(b, cam, partial, up, left);
+            }
         }
         draw(event, b, true);
+    }
+
+    /** the rising light of the aiming stance would cover the close shots */
+    private static boolean hidden(Fx fx) {
+        return fx instanceof Fx.Aura && CineCamera.active();
     }
 
     private static void draw(RenderLevelStageEvent event, BufferBuilder b, boolean additive) {
@@ -213,7 +290,7 @@ public final class FxClient {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        ShaderInstance shader = IrisCompat.colorShader();
+        ShaderInstance shader = GameRenderer.getPositionColorShader();
         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, event.getModelViewMatrix(), event.getProjectionMatrix(), mc.getWindow());
         RenderSystem.enableBlend();
         if (additive) {
@@ -235,13 +312,17 @@ public final class FxClient {
 
     @SubscribeEvent
     public static void gui(RenderGuiEvent.Post event) {
+        overlay(event.getGuiGraphics());
+    }
+
+    static void overlay(net.minecraft.client.gui.GuiGraphics g) {
         if (tint > 0.01F) {
-            int a = (int) (Mth.clamp(tint, 0, 1) * 255);
+            // the film shows the real sky: only a hint of the colour grading stays
+            int a = (int) (Mth.clamp(CineCamera.active() ? tint * 0.3F : tint, 0, 1) * 255);
             int col = a << 24 | (int) (tintColor[0] * 255) << 16 | (int) (tintColor[1] * 255) << 8 | (int) (tintColor[2] * 255);
-            event.getGuiGraphics().fill(0, 0, event.getGuiGraphics().guiWidth(), event.getGuiGraphics().guiHeight(), col);
+            g.fill(0, 0, g.guiWidth(), g.guiHeight(), col);
         }
         if (shatterAge < shatterLife && !CRACKS.isEmpty()) {
-            var g = event.getGuiGraphics();
             float w = g.guiWidth(), h = g.guiHeight();
             float fade = 1 - shatterAge / (float) shatterLife;
             var vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
@@ -267,13 +348,13 @@ public final class FxClient {
         if (flash > 0.01F) {
             int a = (int) (Mth.clamp(flash, 0, 1) * 200);
             int col = a << 24 | (int) (flashColor[0] * 255) << 16 | (int) (flashColor[1] * 255) << 8 | (int) (flashColor[2] * 255);
-            event.getGuiGraphics().fill(0, 0, event.getGuiGraphics().guiWidth(), event.getGuiGraphics().guiHeight(), col);
+            g.fill(0, 0, g.guiWidth(), g.guiHeight(), col);
         }
     }
 
     @SubscribeEvent
     public static void camera(ViewportEvent.ComputeCameraAngles event) {
-        if (shake > 0.01F) {
+        if (shake > 0.01F && !CineCamera.active()) {
             double t = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + event.getPartialTick();
             event.setYaw(event.getYaw() + (float) (Math.sin(t * 2.7) * shake * 1.6));
             event.setPitch(event.getPitch() + (float) (Math.cos(t * 3.3) * shake * 1.3));

@@ -383,7 +383,7 @@ public final class KLAnimations {
         ULT_DRAGON = ult(builder, "biped/skill/ult_dragon", root, 7.0F, 7.2F, 9.6F, 10.0F, true, sig(com.katanaslendarias.item.Theme.DRAGON, 16, 0.38F, 7.2F));
         ULT_CRYSTAL = ult(builder, "biped/skill/ult_crystal", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.CRYSTAL, 12, 0.45F, 6.4F));
         ULT_VENOM = ult(builder, "biped/skill/ult_venom", root, 6.2F, 6.4F, 8.6F, 9.0F, false, sig(com.katanaslendarias.item.Theme.VENOM, 14, 0.38F, 6.4F));
-        ULT_LUNAR = ult(builder, "biped/skill/ult_lunar", root, 7.0F, 7.2F, 9.6F, 10.0F, false, sig(com.katanaslendarias.item.Theme.LUNAR, 16, 0.38F, 7.2F));
+        ULT_LUNAR = ult(builder, "biped/skill/ult_lunar", root, 4.4F, 4.6F, 7.2F, 7.6F, false, sig(com.katanaslendarias.item.Theme.LUNAR, 8, 0.45F, 4.6F));
 
         // one innate per newer katana: (theme, clip copy, antic, pre-delay, contact, recovery, joint, collider)
         Object[][] innate = {

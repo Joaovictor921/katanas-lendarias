@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 
 /** With an Iris shader pack active, plain position_color geometry is dropped; the lightning shader survives (same trick as Vanguard). */
-final class IrisCompat {
+public final class IrisCompat {
     private static Method isInUse;
     private static Object api;
     private static boolean looked;
@@ -13,7 +13,7 @@ final class IrisCompat {
     private IrisCompat() {
     }
 
-    static boolean shaderPackInUse() {
+    public static boolean shaderPackInUse() {
         try {
             if (!looked) {
                 looked = true;

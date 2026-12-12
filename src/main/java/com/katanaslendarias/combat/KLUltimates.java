@@ -127,7 +127,11 @@ public final class KLUltimates {
 
     /** the centre of an ultimate: the locked enemy, or the ground a few blocks ahead */
     static Vec3 focus(LivingEntity e) {
-        Vec3 l = lockPos(e);
+        // the place chosen at the release: effects, film camera and crater all agree on it
+        Vec3 l = inUltimate(e) ? storedPoint(e) : null;
+        if (l == null) {
+            l = lockPos(e);
+        }
         if (l != null) {
             return l;
         }
@@ -219,6 +223,26 @@ public final class KLUltimates {
         }
     }
 
+    /** God Wand skills that last only a moment */
+    @Nullable
+    private static String quickSkill(Theme t) {
+        return switch (t) {
+            case GRAVITY -> "singularity";
+            case TERRA -> "earth_drill";
+            case DOMINION -> "block_dominion";
+            case TITAN -> "stone_cannon";
+            default -> null;
+        };
+    }
+
+    /** adds the God Wand skill of these katanas to the scene; the singularity lifts the ground from the beginning, the others strike at the end */
+    static void withGodWand(LivingEntityPatch<?> patch, Theme t, boolean finale) {
+        String skill = quickSkill(t);
+        if (skill != null && finale != (t == Theme.GRAVITY)) {
+            godWandCast(patch, skill);
+        }
+    }
+
     private static void release(ServerPlayer sp, int targetId) {
         CompoundTag pd = sp.getPersistentData();
         pd.remove(AIM);
@@ -234,12 +258,13 @@ public final class KLUltimates {
             sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, le.getEyePosition());
         } else {
             pd.remove(LOCK);
-            Vec3 at = lookPoint(sp, 80);
-            pd.putDouble(LOCKPOS + "x", at.x);
-            pd.putDouble(LOCKPOS + "y", at.y);
-            pd.putDouble(LOCKPOS + "z", at.z);
         }
-        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded();
+        Vec3 at = below((ServerLevel) sp.level(), pd.contains(LOCK) ? locked.position() : lookPoint(sp, Mth.clamp(sp.requestedViewDistance() * 16 * 0.45, 40, 80)));
+        pd.putDouble(LOCKPOS + "x", at.x);
+        pd.putDouble(LOCKPOS + "y", at.y);
+        pd.putDouble(LOCKPOS + "z", at.z);
+        // God Wand's quick skills join this mod's full scene instead of replacing it (see withGodWand)
+        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded() && quickSkill(katana.theme()) == null;
         AnimationManager.AnimationAccessor<?> anim;
         int ticks;
         switch (katana.theme()) {
@@ -262,11 +287,59 @@ public final class KLUltimates {
             case DRAGON -> { anim = KLAnimations.ULT_DRAGON; ticks = 205; }
             case CRYSTAL -> { anim = KLAnimations.ULT_CRYSTAL; ticks = 185; }
             case VENOM -> { anim = KLAnimations.ULT_VENOM; ticks = 185; }
-            case LUNAR -> { anim = KLAnimations.ULT_LUNAR; ticks = 205; }
+            case LUNAR -> { anim = KLAnimations.ULT_LUNAR; ticks = 155; }
             default -> { anim = KLAnimations.ULT_STORM; ticks = 164; }
         }
         pd.putLong(UNTIL, sp.level().getGameTime() + ticks);
+        film(sp, katana.theme(), at, gw && usesGodWand(katana.theme()));
         patch.playAnimationSynchronized((AnimationManager.AnimationAccessor) anim, 0.0F);
+    }
+
+    // ------------------------------------------------------------------ film camera
+
+    /** starts the film camera on the caster's screen; God Wand brings its own for five of its skills */
+    private static void film(ServerPlayer sp, Theme t, Vec3 at, boolean godWand) {
+        if (godWand) {
+            if (t == Theme.VOID) {
+                KLNetwork.cine(sp, 0, at, 1, t, 420);
+            }
+            return;
+        }
+        double seconds = switch (t) {
+            case AURUM -> 23.0;
+            case CRIMSON -> 8.0;
+            case STORM -> 5.2;
+            case VOID -> 7.45;
+            case PURPLE -> 15.0 + 0.6;
+            case ATOMIC -> 19.1;
+            case FROST, SILENT -> 7.6;
+            case INFERNO -> 6.9 + 0.7;
+            case DOMINION -> 6.4 + 0.45;
+            case VENOM -> 6.4 + 0.25;
+            case TITAN -> 6.4 + Math.max(3, at.distanceTo(sp.position()) / 4.0) / 20.0;
+            case DRAGON -> 7.2 + 0.4;
+            case LUNAR -> 4.6;
+            default -> 6.4;
+        };
+        KLNetwork.cine(sp, 0, t == Theme.ATOMIC ? below((ServerLevel) sp.level(), sp.position()) : at, 0, t, (int) Math.round(seconds * 20) + 2);
+    }
+
+    /** the ultimate lands: the caster stays safe while the camera shows it */
+    static void filmImpact(LivingEntity e, Vec3 c, float radius, Theme t) {
+        if (e instanceof ServerPlayer sp) {
+            KLNetwork.cine(sp, 1, c, radius, t, 0);
+            if (inUltimate(sp)) {
+                long safe = sp.level().getGameTime() + (t.tier() == 3 ? 118 : t.tier() == 2 ? 80 : 58);
+                sp.getPersistentData().putLong(UNTIL, Math.max(sp.getPersistentData().getLong(UNTIL), safe));
+            }
+        }
+    }
+
+    /** the first solid ground under a point (or the point itself when there is none close by) */
+    static Vec3 below(ServerLevel level, Vec3 p) {
+        net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(p.add(0, 0.6, 0), p.add(0, -120, 0),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.isInside() ? p : hit.getLocation();
     }
 
     // ------------------------------------------------------------------ God Wand Fuga: say "Fu...", aim, release "...ga"
@@ -409,6 +482,10 @@ public final class KLUltimates {
             }
         } else if (inUltimate(sp)) {
             sp.fallDistance = 0;
+            LivingEntity held = now % 10 == 0 && !com.katanaslendarias.compat.GodWandPresence.loaded() ? lockEntity(sp) : null;
+            if (held != null) {
+                held.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 6, false, false));
+            }
         } else {
             pd.remove(HOVER);
             sp.setNoGravity(false);
@@ -754,7 +831,7 @@ public final class KLUltimates {
 
     /** 54-70 s: impact, the explosion dome, a pillar of fire and rings of flame */
     public static void aurumNuke(LivingEntityPatch<?> patch) {
-        KLNewUlts.devastate(patch, Theme.AURUM, 10, 3.0F, 0, false);
+        KLNewUlts.devastate(patch, Theme.AURUM, 10, 3.0F, 0, true);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -926,6 +1003,7 @@ public final class KLUltimates {
         if (level == null) {
             return;
         }
+        fx(level, MIST, focus(e), UP, 46.0F, 27.0F, Theme.STORM, 170);
         fx(level, TINT, e.position(), UP, 0.35F, 0, Theme.STORM, 164);
         fx(level, AURA, e.position(), UP, 1.2F, 0, Theme.STORM, 30);
         play(level, e.position(), SoundEvents.BEACON_POWER_SELECT, 1.5F, 1.6F);
@@ -1034,7 +1112,8 @@ public final class KLUltimates {
         }
         Vec3 f = KLEffects.forward(e);
         Vec3 a = e.position().add(0, 1.4, 0).add(f.scale(1.2));
-        Vec3 b = a.add(f.scale(32));
+        Vec3 b = focus(e).add(0, 1, 0);
+        f = b.subtract(a).normalize();
         for (int i = 0; i < 3; i++) {
             fx(level, LIGHTNING, a, b.add(0, (i - 1) * 0.8, 0), 0, 0, Theme.STORM, 12);
         }
@@ -1050,7 +1129,7 @@ public final class KLUltimates {
                 fx(level, HIT, p, f, 1.4F, 0, Theme.STORM, 8);
             }
         }
-        Vec3 end = ground(level, b.x, b.z);
+        Vec3 end = b;
         fx(level, DOME, end, UP, 12.0F, 0, Theme.STORM, 22);
         fx(level, RING, end.add(0, 0.2, 0), UP, 18.0F, 0, Theme.STORM, 18);
         fx(level, SPARKS, end.add(0, 1, 0), UP, 70, 1.3F, Theme.STORM, 20);
@@ -1074,7 +1153,7 @@ public final class KLUltimates {
     // ================================================================== VOID: Colapso Estelar
 
     private static Vec3 starCentre(LivingEntity e) {
-        return home(e).add(homeForward(e).scale(11)).add(0, 5.0, 0);
+        return focus(e).add(0, 7.0, 0);
     }
 
     public static void voidLeap(LivingEntityPatch<?> patch) {
@@ -1194,7 +1273,7 @@ public final class KLUltimates {
     }
 
     public static void purpleFire(LivingEntityPatch<?> patch) {
-        KLNewUlts.devastate(patch, Theme.PURPLE, 10, 3.0F, 4, false);
+        KLNewUlts.devastate(patch, Theme.PURPLE, 10, 3.0F, 12, false);
         LivingEntity e = patch.getOriginal();
         ServerLevel level = server(e);
         if (level == null) {
@@ -1202,7 +1281,8 @@ public final class KLUltimates {
         }
         Vec3 f = KLEffects.forward(e);
         Vec3 a = e.position().add(f.scale(1.6)).add(0, 1.6, 0);
-        Vec3 b = a.add(f.scale(60));
+        Vec3 b = focus(e).add(0, 1, 0);
+        f = b.subtract(a).normalize();
         fx(level, SUN, a, b, 3.0F, 0.5F, Theme.PURPLE, 26);
         fx(level, STREAK, a, b, 2.4F, 0, Theme.PURPLE, 30);
         fx(level, FLASH, a, UP, 0.9F, 0, Theme.PURPLE, 0);
@@ -1217,7 +1297,7 @@ public final class KLUltimates {
                 t.hurtMarked = true;
             }
         }
-        Vec3 end = ground(level, b.x, b.z);
+        Vec3 end = b;
         fx(level, DOME, end, UP, 16.0F, 0, Theme.PURPLE, 26);
         fx(level, RING, end.add(0, 0.2, 0), UP, 22.0F, 0, Theme.PURPLE, 22);
         play(level, a, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.6F);
@@ -1277,6 +1357,7 @@ public final class KLUltimates {
         fx(level, AURA, e.position(), UP, 1.5F, 0, Theme.FROST, 150);
         fx(level, RING, e.position().add(0, 0.1, 0), UP, 12.0F, 0, Theme.FROST, 30);
         play(level, e.position(), SoundEvents.POWDER_SNOW_STEP, 3.0F, 0.5F);
+        fx(level, MIST, focus(e), UP, 17.0F, 3.5F, Theme.FROST, 160);
         play(level, e.position(), SoundEvents.BEACON_ACTIVATE, 2.0F, 1.6F);
     }
 
@@ -1337,6 +1418,7 @@ public final class KLUltimates {
         fx(level, AURA, e.position(), UP, 1.6F, 0, Theme.INFERNO, 150);
         fx(level, PILLAR, e.position(), UP, 18.0F, 1.2F, Theme.INFERNO, 40);
         play(level, e.position(), SoundEvents.BLAZE_AMBIENT, 3.0F, 0.5F);
+        fx(level, MIST, focus(e), UP, 18.0F, 3.0F, Theme.INFERNO, 150);
     }
 
     public static void meteor(LivingEntityPatch<?> patch, int i) {
@@ -1351,7 +1433,6 @@ public final class KLUltimates {
         Vec3 at = ground(level, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
         Vec3 sky = at.add(-12 + (i % 3) * 6, 40, -10);
         fx(level, MOON, sky, at, 1.4F, 0.9F, Theme.INFERNO, 10);
-        fx(level, STREAK, sky, at, 0.6F, 0, Theme.INFERNO, 12);
         KLPowers.later(level, 9, () -> {
             fx(level, DOME, at, UP, 5.0F, 0, Theme.INFERNO, 18);
             fx(level, SPARKS, at.add(0, 1, 0), UP, 40, 1.0F, Theme.INFERNO, 18);

@@ -41,6 +41,10 @@ public final class KLNetwork {
 
     /** palette: 0-3 katana themes, 4 white, 5 black, 6 fire, 7 night sky */
     public static void fx(ServerLevel level, int kind, Vec3 pos, Vec3 vec, float a, float b, int palette, int life) {
-        PacketDistributor.sendToPlayersNear(level, null, pos.x, pos.y, pos.z, 128.0, new FxPayload(kind, pos, vec, a, b, palette, life));
+        PacketDistributor.sendToPlayersNear(level, null, pos.x, pos.y, pos.z, 256.0, new FxPayload(kind, pos, vec, a, b, palette, life));
+    }
+
+    public static void cine(net.minecraft.server.level.ServerPlayer p, int stage, Vec3 pos, float a, Theme theme, int life) {
+        PacketDistributor.sendToPlayer(p, new FxPayload(FxPayload.CINE, pos, Vec3.ZERO, a, stage, theme.ordinal(), life));
     }
 }

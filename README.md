@@ -82,3 +82,11 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 
 ## Novidades da 1.2.0
 - **Ultimates literais**: a **lua de verdade** (3D, com crateras) cai do céu na Lunar, com uma explosão gigante e ondas de choque; uma **onda de tsunami** atravessa o campo na Maré; um **tornado** enorme arranca blocos e inimigos no Vento; **meteoros de rocha em brasa** caem na Infernal; a Titã arremessa uma **rocha gigante**; nascem **espinhos de gelo** reais na Glacial e de **ametista** na Cristal.
+
+## Novidades da 1.3.0
+- **Câmera de cinema em todas as ultimates**: close do portador, planos próprios de cada katana (a Lua começa no espaço e a câmera desce atrás dela) e um plano aberto do impacto. Shift pula a cena.
+- **Gráficos realistas**: Lua com crateras, explosões volumétricas com **nuvem de cogumelo** (★★★), tsunami, tornado, buraco negro com disco de acreção, hidra, nuvens de tempestade, gelo e cristais. Todas as texturas são próprias.
+- **Destruição pelas estrelas**: ★ cratera pequena (raio 6), ★★ média (17), ★★★ gigante (44) e a Lua com raio 60, com borda de terra, chão derretido e floresta arrasada. Respeita a regra `mobGriefing`.
+- **Queda da Lua** mais rápida (impacto em 4,6 s).
+- **Funciona na Ilha Astral do Vanguard**, inclusive com shaders: os efeitos do God Wand sumiam atrás do céu da ilha e agora aparecem. A torre protegida e o portal de volta não são destruídos.
+- **Com God Wand**, Singularidade, Terremoto, Domínio e Titã fazem a cena completa e disparam o poder do God Wand junto.

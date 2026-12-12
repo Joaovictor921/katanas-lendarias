@@ -139,5 +139,6 @@
   "skill.katanaslendarias.venom_fangs": "Presas Venenosas",
   "skill.katanaslendarias.venom_fangs.tooltip": "Uma mordida dupla que deixa um veneno forte.",
   "skill.katanaslendarias.crescent_wave": "Onda Crescente",
-  "skill.katanaslendarias.crescent_wave.tooltip": "Uma onda de luas crescentes corre para a frente e ergue os inimigos."
+  "skill.katanaslendarias.crescent_wave.tooltip": "Uma onda de luas crescentes corre para a frente e ergue os inimigos.",
+  "hud.katanaslendarias.cine_skip": "%s: pular a cena"
 }
