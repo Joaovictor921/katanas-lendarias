@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "katanaslendarias:legendary_core"
+ },
+ "base": {
+  "item": "katanaslendarias:tengu_helmet"
+ },
+ "addition": {
+  "item": "minecraft:dragon_breath"
+ },
+ "result": {
+  "id": "katanaslendarias:ryujin_helmet",
+  "count": 1
+ }
+}

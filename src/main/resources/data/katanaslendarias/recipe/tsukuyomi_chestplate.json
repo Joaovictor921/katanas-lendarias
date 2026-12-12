@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "katanaslendarias:legendary_core"
+ },
+ "base": {
+  "item": "katanaslendarias:kitsune_chestplate"
+ },
+ "addition": {
+  "item": "minecraft:end_crystal"
+ },
+ "result": {
+  "id": "katanaslendarias:tsukuyomi_chestplate",
+  "count": 1
+ }
+}

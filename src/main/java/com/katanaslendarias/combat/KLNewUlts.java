@@ -110,9 +110,11 @@ public final class KLNewUlts {
                 sound(level, e.position(), SoundEvents.ELDER_GUARDIAN_CURSE, 1.5F, 0.4F);
             }
             case GRAVITY -> {
-                fxp(level, TINT, e.position(), UP, 0.45F, 0, KLUltimates.NIGHT, 170);
-                fx(level, BLACK_HOLE, c.add(0, 5, 0), Vec3.ZERO, 1.6F, 4.4F, t, 124);
-                sound(level, c, SoundEvents.PORTAL_TRIGGER, 3.0F, 0.4F);
+                // up is down: the ground comes loose and hangs in the air until the finale
+                fxp(level, TINT, e.position(), UP, 0.22F, 0, KLUltimates.NIGHT, 140);
+                fx(level, UPHEAVAL, c, Vec3.ZERO, 19.0F, 17.0F, t, 122);
+                fx(level, MIST, c, UP, 18.0F, 2.5F, t, 120);
+                fx(level, SHAKE, c, UP, 2.5F, 0, t, 0);
             }
             case TERRA -> {
                 fx(level, SHAKE, c, UP, 1.5F, 0, t, 0);
@@ -333,38 +335,45 @@ public final class KLNewUlts {
         sound(level, c, SoundEvents.GENERIC_SPLASH, 4.0F, 0.5F);
     }
 
-    // ================================================================== Gravitational Collapse
+    // ================================================================== Inverted Gravity
     private static void gravityBeat(ServerLevel level, LivingEntity e, Vec3 c, int i) {
-        Vec3 hole = c.add(0, 4, 0);
-        fx(level, RING, hole, UP, 12.0F - i * 0.8F, 0, Theme.GRAVITY, 10);
-        KLTerrain.rip(level, c, 12, 4);
-        for (FallingBlockEntity fb : debrisNear(level, c, 18)) {
+        boolean rising = i < 6;
+        fx(level, RING, c.add(0, 0.3 + i * 1.7, 0), UP, 15.0F - i * 0.7F, 0, Theme.GRAVITY, 16);
+        fx(level, SHAKE, c, UP, 0.5F, 0, Theme.GRAVITY, 0);
+        if (rising) {
+            KLTerrain.rip(level, c, 14, 5);
+        }
+        for (FallingBlockEntity fb : debrisNear(level, c, 24)) {
             fb.setNoGravity(true);
-            push2(fb, hole.subtract(fb.position()).normalize().scale(0.6));
+            push2(fb, rising ? new Vec3(0, 0.22 + (fb.getId() % 5) * 0.05, 0) : Vec3.ZERO);
         }
-        for (LivingEntity x : around(e, c, 18)) {
-            push(x, hole.subtract(x.position()).normalize().scale(0.55));
-            KLEffects.hurt(e, x, dmg(e, 0.25F));
+        for (LivingEntity x : around(e, c, 19)) {
+            x.setNoGravity(false);
+            x.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 14, rising ? 9 : 0, false, false));
+            push(x, new Vec3(0, rising ? 0.45 : 0.02, 0));
+            KLEffects.hurt(e, x, dmg(e, 0.2F));
         }
-        sound(level, hole, SoundEvents.PORTAL_AMBIENT, 2.5F, 0.5F + i * 0.05F);
     }
 
     private static void gravityEnd(ServerLevel level, LivingEntity e, Vec3 c) {
-        Vec3 hole = c.add(0, 4, 0);
-        for (FallingBlockEntity fb : debrisNear(level, c, 24)) {
-            fb.discard();
+        // a hundred times down
+        for (FallingBlockEntity fb : debrisNear(level, c, 34)) {
+            fb.setNoGravity(false);
+            push2(fb, new Vec3(0, -3.2, 0));
         }
-        fxp(level, FLASH, c, UP, 0.8F, 0, KLUltimates.WHITE, 0);
-        fx(level, DOME, hole, UP, 15.0F, 0, Theme.GRAVITY, 26);
-        fx(level, SHATTER, c, UP, 1.0F, 0, Theme.GRAVITY, 40);
-        fx(level, SHAKE, c, UP, 4.0F, 0, Theme.GRAVITY, 0);
-        cataclysm(level, e, c, Theme.GRAVITY);
-        for (LivingEntity x : around(e, c, 15)) {
-            KLEffects.hurt(e, x, dmg(e, 5.0F));
-            push(x, hole.subtract(x.position()).normalize().scale(0.8));
+        for (LivingEntity x : around(e, c.add(0, 8, 0), 24)) {
+            x.removeEffect(MobEffects.LEVITATION);
+            push(x, new Vec3(0, -4.5, 0));
         }
-        sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 4.0F, 0.4F);
-        sound(level, c, SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.4F);
+        fx(level, RING, c.add(0, 18, 0), UP, 16.0F, 0, Theme.GRAVITY, 8);
+        KLPowers.later(level, 4, () -> {
+            fxp(level, FLASH, c, UP, 0.6F, 0, KLUltimates.WHITE, 0);
+            fx(level, SHAKE, c, UP, 6.0F, 0, Theme.GRAVITY, 0);
+            cataclysm(level, e, c, Theme.GRAVITY);
+            for (LivingEntity x : around(e, c, 20)) {
+                KLEffects.hurt(e, x, dmg(e, 5.0F));
+            }
+        });
     }
 
     // ================================================================== Earth Drill

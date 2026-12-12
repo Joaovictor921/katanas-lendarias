@@ -90,3 +90,25 @@ Sem o God Wand, as três usam versões próprias da ultimate.
 - **Queda da Lua** mais rápida (impacto em 4,6 s).
 - **Funciona na Ilha Astral do Vanguard**, inclusive com shaders: os efeitos do God Wand sumiam atrás do céu da ilha e agora aparecem. A torre protegida e o portal de volta não são destruídos.
 - **Com God Wand**, Singularidade, Terremoto, Domínio e Titã fazem a cena completa e disparam o poder do God Wand junto.
+
+## Novidades da 1.4.0
+- **Nove armaduras samurai** em 3D, com kabuto, máscara e placas próprias. Vista as 4 peças para ganhar os poderes, cada um com animação, som e recarga próprios:
+
+| Armadura | Poderes (Z, H, J, I) e recarga | Passivo |
+|---|---|---|
+| ★ da Andorinha | Voo da Andorinha (10 s), Corte Rasante (2 s) | Sem dano de queda |
+| ★ da Névoa | Passo da Névoa (1,5 s), Invisibilidade (25 s) | Velocidade |
+| ★ da Tartaruga | Casco Eterno (3,5 s), Casco Giratório (6 s) | Resistência |
+| ★★ do Tengu | Asas do Corvo (14 s), Rajada de Penas (4 s), Vendaval (7 s) | Sem dano de queda, salto maior |
+| ★★ do Oni | Martelo do Oni (9 s), Grito de Guerra (18 s), Punho de Fogo (3 s) | Imune a fogo, Força |
+| ★★ da Kitsune | Fogo de Raposa (1,5 s), Nove Chamas (9 s), Ilusões (20 s) | Velocidade II, visão noturna |
+| ★★★ de Ryujin | Ascensão do Dragão (22 s), Sopro de Ryujin (14 s), Tempestade do Dragão (15 s), Escamas do Mar (16 s) | Respira na água, sem dano de queda, Força |
+| ★★★ de Tsukuyomi | Passo da Lua (1,5 s), Tempo Parado (30 s), Lâminas da Lua (6 s), Voltar no Tempo (25 s) | Visão noturna; à noite, Força II e Regeneração |
+| ★★★ do Shogun | Espectro do Shogun (14 s), Guarda do Espectro (18 s), Investida Imperial (5,5 s), Chuva de Lâminas (13 s) | Força II, Resistência |
+
+- **Como forjar**: ★ na bancada (peça de diamante + 8 materiais), ★★ na ferraria (molde de netherite + peça ★ + material) e ★★★ na ferraria (Núcleo Lendário + peça ★★ + material). As receitas estão no livro-guia.
+- **Bainha**: a katana fica guardada no quadril. O primeiro golpe é um saque direto da bainha; uns 5 segundos depois da luta ela volta para a bainha com uma animação própria. A espada também aparece na cintura quando você segura outro item.
+- **Postura samurai** nova parado, andando e correndo.
+- **Lunar**: se for dia, o céu escurece só durante a cena, e a lua sai do lugar onde a lua do jogo está. Depois o dia volta.
+- **Singularidade**: a ultimate virou **Gravidade Invertida** (o chão se solta, flutua e desaba). Ela era igual ao buraco negro do Vazio.
+- **33 sons novos**, criados para o mod, nos golpes, poderes e ultimates.

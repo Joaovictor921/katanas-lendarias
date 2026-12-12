@@ -529,7 +529,7 @@ public final class KLPowers {
     private static void gravityWell(ServerPlayer p, ServerLevel level) {
         play(p, KLAnimations.CUT1);
         Vec3 c = aim(p, 18).add(0, 0.6, 0);
-        fx(level, BLACK_HOLE, c, Vec3.ZERO, 1.2F, 0, Theme.GRAVITY, 70);
+        fx(level, UPHEAVAL, c, Vec3.ZERO, 4.5F, 5.0F, Theme.GRAVITY, 70);
         fx(level, RING, c, UP, 6.0F, 0, Theme.GRAVITY, 16);
         sound(level, c, SoundEvents.PORTAL_TRIGGER, 0.8F, 1.6F);
         for (int i = 0; i < 7; i++) {

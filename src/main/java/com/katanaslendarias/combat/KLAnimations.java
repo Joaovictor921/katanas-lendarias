@@ -36,6 +36,19 @@ public final class KLAnimations {
     public static AnimationManager.AnimationAccessor<MovementAnimation> RUN;
     public static AnimationManager.AnimationAccessor<StaticAnimation> GUARD;
 
+    // samurai: resting in the scabbard, drawing, sheathing
+    public static AnimationManager.AnimationAccessor<StaticAnimation> SHEATH_IDLE;
+    public static AnimationManager.AnimationAccessor<MovementAnimation> SHEATH_WALK;
+    public static AnimationManager.AnimationAccessor<MovementAnimation> SHEATH_RUN;
+    public static AnimationManager.AnimationAccessor<StaticAnimation> SHEATHE;
+    public static AnimationManager.AnimationAccessor<StaticAnimation> SHEATHE_QUICK;
+    public static AnimationManager.AnimationAccessor<ComboAttackAnimation> IAI;
+    // powers of the armours
+    public static AnimationManager.AnimationAccessor<StaticAnimation> TSUBAME, KIRI, KAME, TENGU, ONI, KITSUNE, RYUJIN, RYUJIN_BREATH, TSUKUYOMI, TSUKUYOMI_TIME, SHOGUN, SHOGUN_GUARD;
+    /** the other armour powers, by file name */
+    public static final java.util.Map<String, AnimationManager.AnimationAccessor<StaticAnimation>> ARMS = new java.util.HashMap<>();
+    public static AnimationManager.AnimationAccessor<StaticAnimation> FLY_HOVER, FLY_GLIDE;
+
     public static AnimationManager.AnimationAccessor<ComboAttackAnimation> CUT1;
     public static AnimationManager.AnimationAccessor<ComboAttackAnimation> CUT2;
     public static AnimationManager.AnimationAccessor<ComboAttackAnimation> CUT3;
@@ -113,16 +126,53 @@ public final class KLAnimations {
         RUN = builder.nextAccessor("biped/living/katana_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED));
         GUARD = builder.nextAccessor("biped/living/katana_guard", accessor -> new StaticAnimation(0.2F, true, accessor, Armatures.BIPED));
 
+        SHEATH_IDLE = builder.nextAccessor("biped/living/katana_sheath_idle", accessor -> new StaticAnimation(0.3F, true, accessor, Armatures.BIPED));
+        SHEATH_WALK = builder.nextAccessor("biped/living/katana_sheath_walk", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED));
+        SHEATH_RUN = builder.nextAccessor("biped/living/katana_sheath_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED));
+        // lift, flick the blood off, drop into a low stance, slide the back of the blade along the hand and push it home
+        SHEATHE = builder.nextAccessor("biped/living/katana_sheathe", accessor -> new StaticAnimation(0.15F, false, accessor, Armatures.BIPED).addEvents(
+            sound(0.50F, com.katanaslendarias.registry.KLSounds.SPIN, 1.0F), sound(0.72F, com.katanaslendarias.registry.KLSounds.SWING, 0.9F), sound(1.62F, com.katanaslendarias.registry.KLSounds.SLIDE, 0.8F), sound(2.02F, com.katanaslendarias.registry.KLSounds.SLIDE, 1.0F), sound(2.54F, com.katanaslendarias.registry.KLSounds.CLICK, 1.0F)));
+        SHEATHE_QUICK = builder.nextAccessor("biped/living/katana_sheathe_quick", accessor -> new StaticAnimation(0.1F, false, accessor, Armatures.BIPED).addEvents(
+            sound(0.12F, com.katanaslendarias.registry.KLSounds.SPIN, 1.2F), sound(0.42F, com.katanaslendarias.registry.KLSounds.SLIDE, 1.5F), sound(0.73F, com.katanaslendarias.registry.KLSounds.CLICK, 1.05F)));
+        IAI = builder.nextAccessor("biped/combat/katana_iai", accessor ->
+            new ComboAttackAnimation(0.06F, 0.22F, 0.40F, 0.50F, null, toolR, accessor, Armatures.BIPED)
+                .<AttackAnimation, Float>addProperty(AnimationProperty.AttackAnimationProperty.BASIS_ATTACK_SPEED, BASIS_SPEED)
+                .<ValueModifier, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.4F))
+                .<ValueModifier, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(2.0F))
+                .addEvents(
+                    sound(0.15F, com.katanaslendarias.registry.KLSounds.DRAW, 1.0F),
+                    sound(0.24F, com.katanaslendarias.registry.KLSounds.SWING, 1.0F),
+                    at(0.30F, p -> KLEffects.comboSlash(p, 4.0F, 2.6F))));
+
+        // ------------------------------------------------------------ armour powers (upper layer: the player keeps moving)
+        TSUBAME = power(builder, "tsubame");
+        KIRI = power(builder, "kiri");
+        KAME = power(builder, "kame");
+        TENGU = power(builder, "tengu");
+        ONI = power(builder, "oni");
+        KITSUNE = power(builder, "kitsune");
+        RYUJIN = power(builder, "ryujin");
+        RYUJIN_BREATH = power(builder, "ryujin_breath");
+        TSUKUYOMI = power(builder, "tsukuyomi");
+        TSUKUYOMI_TIME = power(builder, "tsukuyomi_time");
+        SHOGUN = power(builder, "shogun");
+        SHOGUN_GUARD = power(builder, "shogun_guard");
+        for (String n : new String[] {"tsubame_dash", "kiri_veil", "kame_spin", "tengu_feathers", "tengu_gale", "oni_roar", "oni_fist", "kitsune_flames", "kitsune_illusion", "ryujin_storm", "ryujin_scales", "tsukuyomi_blades", "tsukuyomi_rewind", "shogun_rush", "shogun_spears"}) {
+            ARMS.put(n, power(builder, n));
+        }
+        FLY_HOVER = builder.nextAccessor("biped/armor/fly_hover", accessor -> new StaticAnimation(0.3F, true, accessor, Armatures.BIPED));
+        FLY_GLIDE = builder.nextAccessor("biped/armor/fly_glide", accessor -> new StaticAnimation(0.3F, true, accessor, Armatures.BIPED));
+
         // ------------------------------------------------------------ Vanguard combo chain: cut1 > cut2 > cut3 > dash cut > cleave
         CUT1 = builder.nextAccessor("biped/combat/katana_cut1", accessor ->
             new ComboAttackAnimation(0.08F, 0.18F, 0.30F, 0.33F, null, toolR, accessor, Armatures.BIPED)
                 .<AttackAnimation, Float>addProperty(AnimationProperty.AttackAnimationProperty.BASIS_ATTACK_SPEED, BASIS_SPEED)
-                .addEvents(sound(0.14F, EpicFightSounds.WHOOSH_SHARP, 1.1F)));
+                .addEvents(sound(0.14F, EpicFightSounds.WHOOSH_SHARP, 1.1F), sound(0.17F, com.katanaslendarias.registry.KLSounds.SWING, 1.1F)));
 
         CUT2 = builder.nextAccessor("biped/combat/katana_cut2", accessor ->
             new ComboAttackAnimation(0.06F, 0.16F, 0.28F, 0.30F, null, toolR, accessor, Armatures.BIPED)
                 .<AttackAnimation, Float>addProperty(AnimationProperty.AttackAnimationProperty.BASIS_ATTACK_SPEED, BASIS_SPEED)
-                .addEvents(sound(0.12F, EpicFightSounds.WHOOSH_SHARP, 1.2F)));
+                .addEvents(sound(0.12F, EpicFightSounds.WHOOSH_SHARP, 1.2F), sound(0.15F, com.katanaslendarias.registry.KLSounds.SWING, 1.2F)));
 
         CUT3 = builder.nextAccessor("biped/combat/katana_cut3", accessor ->
             new ComboAttackAnimation(0.06F, 0.24F, 0.37F, 0.45F, null, toolR, accessor, Armatures.BIPED)
@@ -130,6 +180,7 @@ public final class KLAnimations {
                 .<ValueModifier, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.15F))
                 .addEvents(
                     at(0.20F, KLEffects::chargeGlow),
+                    sound(0.24F, com.katanaslendarias.registry.KLSounds.SWING, 0.95F),
                     at(0.30F, p -> KLEffects.comboSlash(p, 90.0F, 2.3F))));
 
         DASH_CUT = builder.nextAccessor("biped/combat/katana_dashcut", accessor ->
@@ -138,6 +189,7 @@ public final class KLAnimations {
                 .<ValueModifier, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(2.0F))
                 .addEvents(
                     sound(0.08F, EpicFightSounds.SWORD_IN, 1.3F),
+                    sound(0.16F, com.katanaslendarias.registry.KLSounds.DRAW, 1.25F),
                     at(0.26F, KLEffects::dashFlash)));
 
         CLEAVE = builder.nextAccessor("biped/combat/katana_cleave", accessor ->
@@ -148,6 +200,8 @@ public final class KLAnimations {
                 .addEvents(
                     at(0.18F, KLEffects::chargeGlow),
                     sound(0.52F, EpicFightSounds.WHOOSH_BIG, 1.2F),
+                    sound(0.50F, com.katanaslendarias.registry.KLSounds.SWING, 0.7F),
+                    sound(0.60F, com.katanaslendarias.registry.KLSounds.ROCKS, 1.2F),
                     at(0.60F, KLEffects::cleaveImpact)));
 
         DASH = builder.nextAccessor("biped/combat/katana_dash", accessor ->
@@ -157,12 +211,14 @@ public final class KLAnimations {
                 .<ValueModifier, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(3.0F))
                 .addEvents(
                     sound(0.05F, EpicFightSounds.SWORD_IN, 1.3F),
+                    sound(0.14F, com.katanaslendarias.registry.KLSounds.DRAW, 1.3F),
                     at(0.28F, KLEffects::dashFlash)));
 
         AIR = builder.nextAccessor("biped/combat/katana_air", accessor ->
             new AirSlashAnimation(0.06F, 0.13F, 0.27F, 0.35F, null, toolR, accessor, Armatures.BIPED)
                 .addEvents(
                     sound(0.08F, EpicFightSounds.WHOOSH_BIG, 1.4F),
+                    sound(0.14F, com.katanaslendarias.registry.KLSounds.SWING, 1.0F),
                     at(0.19F, p -> KLEffects.comboSlash(p, 60.0F, 2.2F))));
 
         // ------------------------------------------------------------ Portao Dourado
@@ -419,6 +475,10 @@ public final class KLAnimations {
                     .<SoundEvent, AttackAnimation>addProperty(AnimationProperty.AttackPhaseProperty.SWING_SOUND, EpicFightSounds.WHOOSH_BIG.get())
                     .addEvents(at(Math.max(0.05F, antic * 0.4F), p -> KLInnate.charge(p, t)), at(contact, p -> KLInnate.strike(p, t)))));
         }
+    }
+
+    private static AnimationManager.AnimationAccessor<StaticAnimation> power(AnimationManager.AnimationBuilder builder, String name) {
+        return builder.nextAccessor("biped/armor/" + name, accessor -> new StaticAnimation(0.08F, false, accessor, Armatures.BIPED));
     }
 
     private static AnimationManager.AnimationAccessor<AttackAnimation> ult(AnimationManager.AnimationBuilder builder, String path, Joint root,

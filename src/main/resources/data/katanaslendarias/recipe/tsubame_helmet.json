@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "LML",
+  "MDM",
+  "LML"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:feather"
+  },
+  "M": {
+   "item": "minecraft:phantom_membrane"
+  },
+  "D": {
+   "item": "minecraft:diamond_helmet"
+  }
+ },
+ "result": {
+  "id": "katanaslendarias:tsubame_helmet",
+  "count": 1
+ }
+}

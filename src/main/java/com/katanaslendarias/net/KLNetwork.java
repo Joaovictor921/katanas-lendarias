@@ -21,10 +21,16 @@ public final class KLNetwork {
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.FugaVoice.cue(payload.stage(), payload.entity())));
         registrar.playToClient(PowerPayloads.Cooldown.TYPE, PowerPayloads.Cooldown.CODEC,
             (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.KLHud.cooldown(payload.slot(), payload.left(), payload.total())));
+        registrar.playToClient(SamuraiPayload.TYPE, SamuraiPayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> com.katanaslendarias.client.SamuraiClient.receive(payload)));
         registrar.playToServer(PowerPayloads.Request.TYPE, PowerPayloads.Request.CODEC,
             (payload, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-                    com.katanaslendarias.combat.KLPowers.use(sp, payload.slot());
+                    if (payload.slot() >= 3 && payload.slot() < 7) {
+                        com.katanaslendarias.combat.ArmorPowers.use(sp, payload.slot() - 3);
+                    } else {
+                        com.katanaslendarias.combat.KLPowers.use(sp, payload.slot());
+                    }
                 }
             }));
         registrar.playToServer(UltPayloads.Request.TYPE, UltPayloads.Request.CODEC,

@@ -77,6 +77,9 @@ final class RealFx {
             float in = sat(age / 8F), out = this.to == null ? sat((this.life - age) / 6F) : 1;
             switch (this.kind) {
                 case MOON -> {
+                    if (NightSky.active() && !NightSky.detached()) {
+                        return;
+                    }
                     // lit from over the camera's shoulder so the craters always read; the second pass brings it to sunlight brightness
                     Vec3 sun = c.left.scale(0.75).add(c.up.scale(0.55)).add(c.fwd.scale(-0.55)).normalize();
                     ball(c, MOON, p, this.radius, 56, 112, 0.6F + age * 0.0025F, sun, 0.1F, rgb(1, 1, 1), 1, 0, false);

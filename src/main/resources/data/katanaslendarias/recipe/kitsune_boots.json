@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "minecraft:netherite_upgrade_smithing_template"
+ },
+ "base": {
+  "item": "katanaslendarias:kiri_boots"
+ },
+ "addition": {
+  "item": "minecraft:echo_shard"
+ },
+ "result": {
+  "id": "katanaslendarias:kitsune_boots",
+  "count": 1
+ }
+}

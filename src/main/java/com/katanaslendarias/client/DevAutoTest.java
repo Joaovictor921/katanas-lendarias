@@ -116,6 +116,11 @@ public final class DevAutoTest {
                     rm.byKey(KatanasLendarias.id("aurum_katana")).isPresent());
             });
         });
+        String sets = System.getProperty("kl.sets", "");
+        if (!sets.isEmpty()) {
+            samurai(t, sets.split(","));
+            return;
+        }
         String[] katanas = System.getProperty("kl.katanas", "lunar").split(",");
         for (int i = 0; i < katanas.length; i++) {
             katanas[i] += "_katana";
@@ -206,6 +211,134 @@ double ring = idxOf(k) * Math.PI / 4 + 0.4;
             if (com.katanaslendarias.compat.GodWandPresence.loaded()) {
                 t = base + 960;
             }
+        }
+        at(t + 10, () -> Minecraft.getInstance().stop());
+    }
+
+    private static void server(java.util.function.Consumer<ServerPlayer> r) {
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> r.accept(server.getPlayerList().getPlayer(mc.player.getUUID())));
+    }
+
+    private static int arenas;
+
+    /** a clean grass platform in the open air */
+    private static void arena() {
+        if (arenas == 0) {
+            arenas = 100000 + (int) (System.currentTimeMillis() / 1000 % 5000) * 16;
+        }
+        int x = arenas;
+        server(sp -> {
+            var l = sp.server.overworld();
+            for (int cx = -2; cx <= 2; cx++) {
+                for (int cz = -2; cz <= 3; cz++) {
+                    l.getChunk((x >> 4) + cx, (x >> 4) + cz);
+                }
+            }
+            for (int dx = -18; dx <= 18; dx++) {
+                for (int dz = -18; dz <= 36; dz++) {
+                    for (int y = 150; y < 156; y++) {
+                        l.setBlock(new net.minecraft.core.BlockPos(x + dx, y, x + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    for (int y = 144; y < 150; y++) {
+                        l.setBlock(new net.minecraft.core.BlockPos(x + dx, y, x + dz), (y == 149 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.DIRT).defaultBlockState(), 2);
+                    }
+                }
+            }
+            sp.teleportTo(l, x + 0.5, 150, x + 0.5, 0, 8);
+        });
+    }
+
+    /** scabbard, stances and every armour: -Psets=katana,tsubame,... */
+    private static void samurai(int t, String[] sets) {
+        int spot = 20000 + (int) (System.currentTimeMillis() / 1000 % 5000) * 40;
+        at(t - 30, () -> cmd("execute in minecraft:overworld run spreadplayers " + spot + " " + spot + " 0 50 false @s"));
+        at(t - 5, () -> {
+            cmd("item replace entity @s weapon.mainhand with katanaslendarias:lunar_katana");
+            cmd("clear @s minecraft:written_book");
+            cmd("kill @e[type=!player]");
+            cmd("time set 3000");
+            cmd("gamerule sendCommandFeedback false");
+            cmd("gamerule mobGriefing false");
+            arena();
+        });
+        t += 160;
+        for (String set : sets) {
+            final int b = t;
+            if (set.equals("katana")) {
+                at(b, () -> camera(CameraType.THIRD_PERSON_FRONT));
+                at(b + 20, () -> shot("k_00_sheathed_front"));
+                at(b + 21, () -> camera(CameraType.THIRD_PERSON_BACK));
+                at(b + 26, () -> shot("k_01_sheathed_back"));
+                at(b + 27, () -> camera(CameraType.THIRD_PERSON_FRONT));
+                at(b + 30, () -> play(() -> KLAnimations.IAI));
+                for (int i = 1; i < 8; i++) {
+                    final int n = i;
+                    at(b + 30 + i * 2, () -> shot("k_02_iai_" + n));
+                }
+                at(b + 70, () -> shot("k_03_kamae_front"));
+                at(b + 71, () -> camera(CameraType.THIRD_PERSON_BACK));
+                at(b + 76, () -> shot("k_04_kamae_back"));
+                at(b + 77, () -> camera(CameraType.THIRD_PERSON_FRONT));
+                for (int i = 0; i < 26; i++) {
+                    final int n = i;
+                    at(b + 122 + i * 3, () -> shot(String.format("k_05_noto_%02d", n)));
+                }
+                at(b + 215, () -> Minecraft.getInstance().options.keyUp.setDown(true));
+                at(b + 230, () -> shot("k_06_walk"));
+                at(b + 231, () -> Minecraft.getInstance().options.keySprint.setDown(true));
+                at(b + 246, () -> shot("k_07_run"));
+                at(b + 250, () -> play(() -> KLAnimations.IAI));
+                for (int i = 0; i < 12; i++) {
+                    final int n = i;
+                    at(b + 370 + i * 3, () -> shot(String.format("k_08_quick_%02d", n)));
+                }
+                at(b + 410, () -> {
+                    Minecraft.getInstance().options.keyUp.setDown(false);
+                    Minecraft.getInstance().options.keySprint.setDown(false);
+                    Minecraft.getInstance().player.getInventory().selected = 4;
+                });
+                at(b + 430, () -> shot("k_09_other_slot"));
+                at(b + 431, () -> {
+                    Minecraft.getInstance().player.getInventory().selected = 0;
+                    camera(CameraType.FIRST_PERSON);
+                });
+                at(b + 450, () -> shot("k_10_fp_sheathed"));
+                at(b + 451, () -> play(() -> KLAnimations.IAI));
+                at(b + 459, () -> shot("k_11_fp_iai"));
+                at(b + 490, () -> shot("k_12_fp_drawn"));
+                t = b + 500;
+                continue;
+            }
+            at(b, () -> {
+                arena();
+                for (String[] q : new String[][] {{"head", "helmet"}, {"chest", "chestplate"}, {"legs", "leggings"}, {"feet", "boots"}}) {
+                    cmd("item replace entity @s armor." + q[0] + " with katanaslendarias:" + set + "_" + q[1]);
+                }
+                camera(CameraType.THIRD_PERSON_FRONT);
+            });
+            at(b + 16, () -> shot(set + "_00_front"));
+            at(b + 17, () -> camera(CameraType.THIRD_PERSON_BACK));
+            at(b + 22, () -> shot(set + "_01_back"));
+            at(b + 23, DevAutoTest::dummies);
+            int n = com.katanaslendarias.armor.ArmorSet.valueOf(set.toUpperCase(java.util.Locale.ROOT)).powers();
+            int[] when = {4, 8, 12, 17, 22, 28, 36, 46};
+            for (int q = 0; q < n; q++) {
+                final int power = q, start = b + 30 + q * 75;
+                at(start - 6, () -> {
+                    arena();
+                    camera(power % 2 == 0 ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT);
+                    dummies();
+                });
+                at(start, () -> server(sp -> com.katanaslendarias.combat.ArmorPowers.use(sp, power)));
+                for (int i = 0; i < when.length; i++) {
+                    final int m = i;
+                    at(start + when[i], () -> shot(set + "_p" + power + "_" + m));
+                }
+            }
+            at(b + 25 + n * 75, () -> server(sp -> KatanasLendarias.LOGGER.info("KLTEST {} landed hp={} y={} flying={} fps={}", set, sp.getHealth(), sp.getY(), sp.getAbilities().flying, Minecraft.getInstance().getFps())));
+            t = b + 45 + n * 75;
         }
         at(t + 10, () -> Minecraft.getInstance().stop());
     }

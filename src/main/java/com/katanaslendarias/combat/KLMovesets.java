@@ -19,6 +19,9 @@ import yesman.epicfight.skill.Skill;
 public final class KLMovesets {
     public static final MovesetRegister MOVESETS = MovesetRegister.create(KatanasLendarias.MODID);
 
+    /** the same katanas while they rest in the scabbard */
+    public static final java.util.Map<Theme, DeferredMoveset> SHEATHED = new java.util.EnumMap<>(Theme.class);
+
     public static final DeferredMoveset AURUM = set("aurum_katana", () -> KLSkills.GOLDEN_GATE.get(), 0, 1, 2, 3, 4);
     public static final DeferredMoveset CRIMSON = set("crimson_katana", () -> KLSkills.CRIMSON_CRESCENT.get(), 3, 0, 3, 1, 4);
     public static final DeferredMoveset STORM = set("storm_katana", () -> KLSkills.STORM_FLURRY.get(), 0, 1, 0, 1, 2);
@@ -47,6 +50,7 @@ public final class KLMovesets {
 
     /** every katana has its own combo order (0 cut1, 1 cut2, 2 cut3, 3 dash cut, 4 cleave) and its own innate skill */
     private static DeferredMoveset set(String name, Supplier<? extends Skill> innate, int... combo) {
+        SHEATHED.put(Theme.valueOf(name.replace("_katana", "").toUpperCase(java.util.Locale.ROOT)), MOVESETS.registerMoveset(name + "_sheathed", () -> sheathed(innate)));
         return MOVESETS.registerMoveset(name, () -> base(innate, combo));
     }
 
@@ -66,6 +70,19 @@ public final class KLMovesets {
             .addLivingMotionsRecursive(KLAnimations.IDLE, LivingMotions.IDLE, LivingMotions.KNEEL, LivingMotions.SWIM, LivingMotions.FALL, LivingMotions.FLOAT)
             .addLivingMotionsRecursive(KLAnimations.WALK, LivingMotions.CHASE, LivingMotions.WALK, LivingMotions.SNEAK)
             .addLivingMotionModifier(LivingMotions.RUN, KLAnimations.RUN)
+            .addLivingMotionModifier(LivingMotions.BLOCK, KLAnimations.GUARD)
+            .addInnateSkill((stack, playerPatch) -> innate.get());
+    }
+
+    /** first cut straight out of the scabbard; after it the blade is drawn and the normal combo goes on */
+    @SuppressWarnings("unchecked")
+    private static Moveset.Builder sheathed(Supplier<? extends Skill> innate) {
+        return Moveset.builder()
+            .addComboAttacks(KLAnimations.IAI, KLAnimations.IAI, KLAnimations.AIR)
+            .addMountAttacks(Animations.SWORD_MOUNT_ATTACK)
+            .addLivingMotionsRecursive(KLAnimations.SHEATH_IDLE, LivingMotions.IDLE, LivingMotions.KNEEL, LivingMotions.SWIM, LivingMotions.FALL, LivingMotions.FLOAT)
+            .addLivingMotionsRecursive(KLAnimations.SHEATH_WALK, LivingMotions.CHASE, LivingMotions.WALK, LivingMotions.SNEAK)
+            .addLivingMotionModifier(LivingMotions.RUN, KLAnimations.SHEATH_RUN)
             .addLivingMotionModifier(LivingMotions.BLOCK, KLAnimations.GUARD)
             .addInnateSkill((stack, playerPatch) -> innate.get());
     }

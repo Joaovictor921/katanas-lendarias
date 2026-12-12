@@ -120,7 +120,7 @@ public final class KLInnate {
                 sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 0.7F);
             }
             case GRAVITY -> {
-                fx(level, BLACK_HOLE, front, Vec3.ZERO, 1.6F, 0, Theme.GRAVITY, 24);
+                fx(level, UPHEAVAL, front.add(0, -1, 0), Vec3.ZERO, 5.0F, 4.0F, Theme.GRAVITY, 24);
                 for (LivingEntity x : KLEffects.enemiesAround(e, front, 9)) {
                     x.setDeltaMovement(0, 1.0, 0);
                     x.hurtMarked = true;

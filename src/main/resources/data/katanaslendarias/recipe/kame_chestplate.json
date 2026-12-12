@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "LML",
+  "MDM",
+  "LML"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "M": {
+   "item": "minecraft:turtle_scute"
+  },
+  "D": {
+   "item": "minecraft:diamond_chestplate"
+  }
+ },
+ "result": {
+  "id": "katanaslendarias:kame_chestplate",
+  "count": 1
+ }
+}

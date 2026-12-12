@@ -103,7 +103,7 @@ public final class KLUltimates {
     private static boolean usesGodWand(Theme t) {
         return t != Theme.STORM && t != Theme.FROST && t != Theme.INFERNO && t != Theme.WIND && t != Theme.TIDE
             && t != Theme.SHADOW && t != Theme.NATURE && t != Theme.DRAGON
-            && t != Theme.CRYSTAL && t != Theme.VENOM && t != Theme.LUNAR;  // the rest have a God Wand skill
+            && t != Theme.CRYSTAL && t != Theme.VENOM && t != Theme.LUNAR && t != Theme.GRAVITY;  // the rest have a God Wand skill
     }
 
     /** where the locked-on enemy is while an ultimate is running, else null */
@@ -227,7 +227,6 @@ public final class KLUltimates {
     @Nullable
     private static String quickSkill(Theme t) {
         return switch (t) {
-            case GRAVITY -> "singularity";
             case TERRA -> "earth_drill";
             case DOMINION -> "block_dominion";
             case TITAN -> "stone_cannon";
@@ -235,10 +234,10 @@ public final class KLUltimates {
         };
     }
 
-    /** adds the God Wand skill of these katanas to the scene; the singularity lifts the ground from the beginning, the others strike at the end */
+    /** adds the God Wand skill of these katanas to the end of the scene */
     static void withGodWand(LivingEntityPatch<?> patch, Theme t, boolean finale) {
         String skill = quickSkill(t);
-        if (skill != null && finale != (t == Theme.GRAVITY)) {
+        if (skill != null && finale) {
             godWandCast(patch, skill);
         }
     }
@@ -264,7 +263,7 @@ public final class KLUltimates {
         pd.putDouble(LOCKPOS + "y", at.y);
         pd.putDouble(LOCKPOS + "z", at.z);
         // God Wand's quick skills join this mod's full scene instead of replacing it (see withGodWand)
-        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded() && quickSkill(katana.theme()) == null;
+        boolean gw = com.katanaslendarias.compat.GodWandPresence.loaded() && usesGodWand(katana.theme()) && quickSkill(katana.theme()) == null;
         AnimationManager.AnimationAccessor<?> anim;
         int ticks;
         switch (katana.theme()) {

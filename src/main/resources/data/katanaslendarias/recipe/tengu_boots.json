@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "minecraft:netherite_upgrade_smithing_template"
+ },
+ "base": {
+  "item": "katanaslendarias:tsubame_boots"
+ },
+ "addition": {
+  "item": "minecraft:wither_skeleton_skull"
+ },
+ "result": {
+  "id": "katanaslendarias:tengu_boots",
+  "count": 1
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "katanaslendarias:legendary_core"
+ },
+ "base": {
+  "item": "katanaslendarias:oni_boots"
+ },
+ "addition": {
+  "item": "minecraft:netherite_block"
+ },
+ "result": {
+  "id": "katanaslendarias:shogun_boots",
+  "count": 1
+ }
+}

@@ -41,6 +41,14 @@ public record FxPayload(int kind, Vec3 pos, Vec3 vec, float a, float b, int them
     public static final int HYDRA = 25;
     /** film camera, only sent to the caster: b=stage 0 start / 1 impact / 2 end, a=impact radius, theme=ordinal, life=ticks to the impact */
     public static final int CINE = 26;
+    /** somebody vanishes or appears: vec=direction, a=entity id for the afterimage or -1, b=armour set */
+    public static final int GHOST = 27;
+    /** giant spectral samurai behind entity a: vec=facing, b=0 strikes / 1 guards */
+    public static final int SPECTER = 28;
+    /** hexagon shell around entity a: b=radius */
+    public static final int SHELL = 29;
+    /** the ground torn loose and floating: a=radius, b=height; it crashes down at the end of its life */
+    public static final int UPHEAVAL = 30;
 
     public static final Type<FxPayload> TYPE = new Type<>(KatanasLendarias.id("fx"));
 

@@ -21,15 +21,23 @@ public class KatanasLendarias {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public KatanasLendarias(IEventBus modBus) {
+        com.katanaslendarias.registry.KLArmor.init();
+        com.katanaslendarias.registry.KLArmor.MATERIALS.register(modBus);
+        com.katanaslendarias.registry.KLSounds.SOUNDS.register(modBus);
         KLItems.ITEMS.register(modBus);
         KLItems.TABS.register(modBus);
         KLEntities.ENTITIES.register(modBus);
         KLParticles.PARTICLES.register(modBus);
         modBus.addListener(KLNetwork::register);
         KLSkills.SKILLS.register(modBus);
+        KLWeapons.CONDITIONALS.register(modBus);
         KLMovesets.MOVESETS.register(modBus);
         KLWeapons.PRESETS.register(modBus);
         modBus.addListener(AnimationManager.AnimationRegistryEvent.class, KLAnimations::register);
+        com.katanaslendarias.combat.Samurai.init();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            com.katanaslendarias.client.SamuraiClient.init();
+        }
     }
 
     public static ResourceLocation id(String path) {

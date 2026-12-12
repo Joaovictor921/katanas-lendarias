@@ -1,6 +1,7 @@
 package com.katanaslendarias.client;
 
 import com.katanaslendarias.KatanasLendarias;
+import com.katanaslendarias.armor.ArmorSet;
 import com.katanaslendarias.item.KatanaItem;
 import com.katanaslendarias.net.PowerPayloads;
 import com.katanaslendarias.net.UltPayloads;
@@ -40,6 +41,8 @@ public final class KLHud {
     public static final KeyMapping POWER_A = new KeyMapping("key.katanaslendarias.power_a", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CAT);
     public static final KeyMapping POWER_B = new KeyMapping("key.katanaslendarias.power_b", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CAT);
     public static final KeyMapping ULTIMATE = new KeyMapping("key.katanaslendarias.ultimate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
+    /** powers of the armour, in order */
+    public static final KeyMapping[] ARMOR = {armorKey("a", GLFW.GLFW_KEY_Z), armorKey("b", GLFW.GLFW_KEY_H), armorKey("c", GLFW.GLFW_KEY_J), armorKey("d", GLFW.GLFW_KEY_I)};
     private static final String[] THEMES = {"aurum", "crimson", "storm", "void", "purple", "atomic", "frost", "inferno", "silent", "gravity", "terra", "dominion", "wind", "tide", "titan", "shadow", "nature", "dragon", "crystal", "venom", "lunar"};
 
     private static float charge;
@@ -47,12 +50,16 @@ public final class KLHud {
     private static long aimEnd;
     /** the enemy under the reticle while choosing, or -1 */
     private static int candidate = -1;
-    private static final long[] END = new long[3];
-    private static final int[] TOTAL = {1, 1, 1};
-    private static final int[] FLASH = {-100, -100, -100, -100};
-    private static final boolean[] WAS_READY = {true, true, true, true};
+    private static final long[] END = new long[7];
+    private static final int[] TOTAL = {1, 1, 1, 1, 1, 1, 1};
+    private static final int[] FLASH = {-100, -100, -100, -100, -100, -100, -100, -100};
+    private static final boolean[] WAS_READY = {true, true, true, true, true, true, true, true};
 
     private KLHud() {
+    }
+
+    private static KeyMapping armorKey(String id, int key) {
+        return new KeyMapping("key.katanaslendarias.armor_" + id, InputConstants.Type.KEYSYM, key, CAT);
     }
 
     public static void sync(float c, int aim) {
@@ -78,7 +85,7 @@ public final class KLHud {
 
     public static void cooldown(int slot, int left, int total) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && slot >= 0 && slot < 3) {
+        if (mc.level != null && slot >= 0 && slot < 7) {
             END[slot] = mc.level.getGameTime() + left;
             TOTAL[slot] = Math.max(1, total);
         }
@@ -95,6 +102,9 @@ public final class KLHud {
             event.register(POWER_A);
             event.register(POWER_B);
             event.register(ULTIMATE);
+            for (KeyMapping k : ARMOR) {
+                event.register(k);
+            }
         }
     }
 
@@ -118,6 +128,11 @@ public final class KLHud {
         while (POWER_B.consumeClick()) {
             if (katana) {
                 PacketDistributor.sendToServer(new PowerPayloads.Request(2));
+            }
+        }
+        for (int i = 0; i < ARMOR.length; i++) {
+            while (ARMOR[i].consumeClick()) {
+                PacketDistributor.sendToServer(new PowerPayloads.Request(3 + i));
             }
         }
         while (ULTIMATE.consumeClick()) {
@@ -220,10 +235,14 @@ public final class KLHud {
     @SubscribeEvent
     public static void render(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui || !(mc.player.getMainHandItem().getItem() instanceof KatanaItem katana)) {
+        if (mc.player == null || mc.level == null || mc.options.hideGui) {
             return;
         }
         GuiGraphics g = event.getGuiGraphics();
+        armor(g, mc, mc.player.getMainHandItem().getItem() instanceof KatanaItem ? 64 : 34);
+        if (!(mc.player.getMainHandItem().getItem() instanceof KatanaItem katana)) {
+            return;
+        }
         reticle(g, mc);
         String th = THEMES[katana.theme().ordinal()];
         long now = mc.level.getGameTime();
@@ -239,6 +258,28 @@ public final class KLHud {
         boolean full = mc.player.isCreative() || charge >= 100.0F;
         int missing = full ? 0 : Math.round(100 - charge);
         slot(g, mc, 3, x, y, th + "_ult", missing, 100, ULTIMATE, true);
+    }
+
+    /** powers of the full armour set, and the time left in the air */
+    private static void armor(GuiGraphics g, Minecraft mc, int up) {
+        ArmorSet set = ArmorSet.worn(mc.player);
+        if (set == null) {
+            return;
+        }
+        long now = mc.level.getGameTime();
+        int x = 8, y = g.guiHeight() - up;
+        for (int i = 0; i < set.powers(); i++) {
+            int left = (int) Math.max(0, END[3 + i] - now);
+            slot(g, mc, 4 + i, x + i * 27, y, "armor_" + set.id() + "_" + i, left, Math.max(TOTAL[3 + i], 1), ARMOR[i], false);
+        }
+        float air = SamuraiClient.flightLeft(mc.player, mc.getTimer().getGameTimeDeltaPartialTick(false));
+        if (air > 0) {
+            int w = 82, cx = g.guiWidth() / 2 - w / 2, cy = g.guiHeight() - 62;
+            float[] c = {set.theme.primary.x, set.theme.primary.y, set.theme.primary.z};
+            int col = 0xFF000000 | (int) (c[0] * 255) << 16 | (int) (c[1] * 255) << 8 | (int) (c[2] * 255);
+            g.fill(cx - 1, cy - 1, cx + w + 1, cy + 4, 0xA0000000);
+            g.fill(cx, cy, cx + Math.round(w * air), cy + 3, air < 0.2F && now % 6 < 3 ? 0xFFFFFFFF : col);
+        }
     }
 
     private static void slot(GuiGraphics g, Minecraft mc, int id, int x, int y, String icon, int left, int total, KeyMapping key, boolean ult) {

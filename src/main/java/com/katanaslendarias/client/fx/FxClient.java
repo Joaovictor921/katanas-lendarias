@@ -49,6 +49,7 @@ public final class FxClient {
         }
         int t = p.theme();
         int life = p.life();
+        FxSounds.play(p);
         switch (p.kind()) {
             case FxPayload.SLASH -> add(new Fx.Slash(p.pos(), p.vec(), p.a(), p.b(), t, life));
             case FxPayload.HIT -> {
@@ -107,8 +108,21 @@ public final class FxClient {
             case FxPayload.MIST -> Real.add(new RealFx.Mist(p.pos(), p.a(), p.b(), t, life));
             case FxPayload.HYDRA -> Real.add(new RealHydra(p.pos(), life));
             case FxPayload.CINE -> CineCamera.cue(p);
-            case FxPayload.MOON -> Real.add(new RealFx.Body(t == 24 ? RealFx.Body.Kind.MOON : t == 11 ? RealFx.Body.Kind.METEOR : RealFx.Body.Kind.ROCK,
-                p.pos(), p.vec(), p.a(), p.b(), t, life));
+            case FxPayload.GHOST -> Real.add(new ArmorFx.Ghost(p.pos(), p.vec(), (int) p.a(), com.katanaslendarias.armor.ArmorSet.byId((int) p.b()), t, life));
+            case FxPayload.SPECTER -> Real.add(new ArmorFx.Specter(p.pos(), p.vec(), (int) p.a(), p.b() > 0, life));
+            case FxPayload.SHELL -> Real.add(new ArmorFx.Shell(p.pos(), (int) p.a(), p.b(), t, life));
+            case FxPayload.UPHEAVAL -> Real.add(new ArmorFx.Upheaval(p.pos(), p.a(), p.b(), life));
+            case FxPayload.MOON -> {
+                Vec3 from = p.pos();
+                if (t == 24) {
+                    // the moon of the game itself leaves the sky: same direction, same apparent size
+                    Vec3 sky = NightSky.begin(life);
+                    if (sky != null && mc.player != null) {
+                        from = mc.player.getEyePosition().add(sky.scale(Math.min(p.a() / 0.05, mc.gameRenderer.getDepthFar() * 0.8)));
+                    }
+                }
+                Real.add(new RealFx.Body(t == 24 ? RealFx.Body.Kind.MOON : t == 11 ? RealFx.Body.Kind.METEOR : RealFx.Body.Kind.ROCK, from, p.vec(), p.a(), p.b(), t, life));
+            }
             case FxPayload.WAVE -> Real.add(new RealFx.Wave(p.pos(), p.vec(), p.a(), p.b(), life));
             case FxPayload.TORNADO -> Real.add(new RealFx.Tornado(p.pos(), p.a(), p.b(), life));
             case FxPayload.TINT -> {
@@ -218,6 +232,7 @@ public final class FxClient {
         }
         ACTIVE.removeIf(fx -> !fx.tick());
         Real.tick();
+        NightSky.tick();
         flash *= 0.8F;
         if (shatterAge < shatterLife) {
             shatterAge++;

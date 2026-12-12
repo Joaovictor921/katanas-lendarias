@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** Every player gets a guide book the first time they join a world. */
 @EventBusSubscriber(modid = KatanasLendarias.MODID)
 public final class GuideBook {
-    private static final String GIVEN = "katanaslendarias_book_v4";
+    private static final String GIVEN = "katanaslendarias_book_v5";
 
     /** how each katana is forged: tier 1 crafting, tier 2 upgrade of a tier-1 katana, tier 3 upgrade of a tier-2 katana */
     private record Recipe(Theme theme, int tier, Theme base, String[] vanilla, String vanguard) {
@@ -110,6 +110,26 @@ public final class GuideBook {
                 page.append(t("§lMesa de Ferraria§r\nmolde: "))
                     .append(r.tier() == 3 ? Component.translatable("item.katanaslendarias.legendary_core") : item("netherite_upgrade_smithing_template"))
                     .append(t("\nbase: ")).append(name(r.base().item())).append(t("\n+ ")).append(item(r.vanilla()[0]));
+            }
+            pages.add(Filterable.passThrough(page));
+        }
+        pages.add(Filterable.passThrough(t("§l§6Armaduras§r\n\nVista as 4 peças para ter os poderes.\n\n§2Z H J I§r  Poderes 1 a 4\n\n§2★§r 2 poderes\n§6★★§r 3 poderes\n§5★★★§r 4 poderes\n\nCada poder tem a própria recarga: quanto mais forte, mais demora.")));
+        pages.add(Filterable.passThrough(t("§l§6Forjar armaduras§r\n\n§2★§r Bancada: peça de diamante no meio e os materiais em volta.\n\n§6★★§r Ferraria: molde de netherite + peça ★ + material.\n\n§5★★★§r Ferraria: Núcleo Lendário + peça ★★ + material.")));
+        String[][] mats = {{"phantom_membrane", "feather"}, {"ender_pearl", "iron_ingot"}, {"turtle_scute", "leather"}, {"wither_skeleton_skull"}, {"netherite_ingot"}, {"echo_shard"}, {"dragon_breath"}, {"end_crystal"}, {"netherite_block"}};
+        com.katanaslendarias.armor.ArmorSet[] base = {null, null, null, com.katanaslendarias.armor.ArmorSet.TSUBAME, com.katanaslendarias.armor.ArmorSet.KAME, com.katanaslendarias.armor.ArmorSet.KIRI,
+            com.katanaslendarias.armor.ArmorSet.TENGU, com.katanaslendarias.armor.ArmorSet.KITSUNE, com.katanaslendarias.armor.ArmorSet.ONI};
+        for (com.katanaslendarias.armor.ArmorSet a : com.katanaslendarias.armor.ArmorSet.values()) {
+            String key = "armor.katanaslendarias." + a.id(), stars = a.tier == 1 ? "§2★" : a.tier == 2 ? "§6★★" : "§5★★★";
+            MutableComponent page = Component.empty().append(Component.translatable(key).withStyle(st -> st.withBold(true))).append(t("\n" + stars + "§r\n"));
+            for (int i = 0; i < a.powers(); i++) {
+                page.append(t("§2" + "ZHJI".charAt(i) + "§r ")).append(Component.translatable(key + ".power" + i)).append(t(" §8" + String.format(java.util.Locale.ROOT, "%.1f", a.cooldown[i] / 20.0F).replace(".0", "") + "s§r\n"));
+            }
+            page.append(t("\n"));
+            int n = a.ordinal();
+            if (base[n] == null) {
+                page.append(t("4x ")).append(item(mats[n][0])).append(t("\n4x ")).append(item(mats[n][1]));
+            } else {
+                page.append(t("base: ")).append(Component.translatable("armor.katanaslendarias." + base[n].id())).append(t("\n+ ")).append(item(mats[n][0]));
             }
             pages.add(Filterable.passThrough(page));
         }

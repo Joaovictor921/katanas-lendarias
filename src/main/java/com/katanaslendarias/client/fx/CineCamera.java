@@ -146,7 +146,7 @@ public final class CineCamera {
 
     private static void script(Minecraft mc, int f, boolean godWand) {
         double h = Math.min(26, f * 0.22);
-        if (!godWand) {
+        if (!godWand && theme != Theme.LUNAR) {
             hero(mc, 0, h);
         }
         Move at = (u, t) -> target.add(0, 2, 0);
@@ -165,15 +165,24 @@ public final class CineCamera {
         }
         switch (theme) {
             case LUNAR -> {
-                free(h, h + 26, (u, t) -> {
+                // from the ground, looking up past the caster: the day goes out and the moon of the game is there
+                shot(0, 26, (u, t) -> {
+                    Vec3 m = NightSky.direction().multiply(1, 0, 1).normalize();
+                    return eye(mc, t).subtract(m.scale(1.9 - 0.3 * u)).add(new Vec3(-m.z, 0, m.x).scale(0.75)).add(0, -1.35, 0);
+                }, (u, t) -> {
+                    return eye(mc, t).add(NightSky.direction().scale(5 + 25 * u));
+                }, 82, 56);
+                free(26, 47, (u, t) -> {
                     double r = Real.trackedRadius();
                     return body(t).add(side.scale(r * (2.9 - 0.5 * u))).add(dir.scale(-r * (1.5 - 1.1 * u))).add(0, r * (0.55 + 0.3 * u), 0);
                 }, (u, t) -> body(t).add(0, -Real.trackedRadius() * 0.35, 0), 60, 52, 1);
-                free(h + 26, f - 16, (u, t) -> {
-                    double r = Real.trackedRadius();
-                    return body(t).add(side.scale(r * 1.5)).add(dir.scale(-r * 1.6)).add(0, r * (2.3 - 0.7 * u), 0);
-                }, (u, t) -> target.lerp(body(t), 0.45), 74, 88, 0);
-                shot(f - 16, f + 40, (u, t) -> around(152, 62, 5), (u, t) -> body(t), 78, 70);
+                // high above the target, on the far side: the moon grows over the land
+                free(47, f - 14, (u, t) -> {
+                    Vec3 m = body(t).subtract(target).multiply(1, 0, 1);
+                    m = m.lengthSqr() < 1 ? dir.scale(-1) : m.normalize();
+                    return target.subtract(m.scale(46 + 6 * u)).add(side.scale(10)).add(0, 46 - 16 * u, 0);
+                }, (u, t) -> target.add(0, 6, 0).lerp(body(t), 0.30 + 0.25 * u), 88, 76, 0);
+                shot(f - 14, f + 40, (u, t) -> around(152, 62, 5), (u, t) -> body(t), 78, 70);
             }
             case INFERNO -> {
                 shot(h, f * 0.55, (u, t) -> around(60 + 30 * u, 24, 3), (u, t) -> target.add(0, 9 - 4 * u, 0), 72, 64);
@@ -209,7 +218,13 @@ public final class CineCamera {
                 shot(h, f * 0.6, (u, t) -> around(140, 26, 2.5), (u, t) -> target.add(0, 24 - 14 * u, 0), 84, 74);
                 shot(f * 0.6, f + 40, (u, t) -> around(70 + 15 * u, 34, 17), at, 66, 58);
             }
-            case VOID, GRAVITY -> {
+            case GRAVITY -> {
+                // low under the rising ground, up among the floating rocks, then out before everything falls
+                shot(h, f * 0.45, (u, t) -> around(150 - 30 * u, 23, 1.8), (u, t) -> target.add(0, 3 + 11 * u, 0), 80, 74);
+                free(f * 0.45, f * 0.8, (u, t) -> around(70 + 60 * u, 12 - 2 * u, 13 + 3 * u), (u, t) -> target.add(0, 9 - 2 * u, 0), 78, 70, 0);
+                shot(f * 0.8, f + 40, (u, t) -> around(205 + 12 * u, 40, 6), (u, t) -> target.add(0, 10 - 5 * u, 0), 70, 62);
+            }
+            case VOID -> {
                 shot(h, f * 0.6, (u, t) -> around(150 - 60 * u, 30 - 6 * u, 5 + 3 * u), (u, t) -> target.add(0, 5, 0), 66, 56);
                 shot(f * 0.6, f + 40, (u, t) -> around(250 + 20 * u, 46, 26), (u, t) -> target.add(0, 4, 0), 62, 54);
             }

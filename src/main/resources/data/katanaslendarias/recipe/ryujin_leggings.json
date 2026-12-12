@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "katanaslendarias:legendary_core"
+ },
+ "base": {
+  "item": "katanaslendarias:tengu_leggings"
+ },
+ "addition": {
+  "item": "minecraft:dragon_breath"
+ },
+ "result": {
+  "id": "katanaslendarias:ryujin_leggings",
+  "count": 1
+ }
+}
